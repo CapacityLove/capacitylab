@@ -30,7 +30,14 @@ type Made = Readonly<{
   files?: Record<string, string>
 }>
 /** Живой процесс: у убитого, но ещё не убранного, командной строки уже нет. */
-const alive = (pid: string) => existsSync(`/proc/${pid}/cmdline`) && readFileSync(`/proc/${pid}/cmdline`, "utf8") !== ""
+const alive = (pid: string) => {
+  try {
+    return readFileSync(`/proc/${pid}/cmdline`, "utf8") !== ""
+  } catch {
+    // Процесс исчез, пока о нём спрашивали.
+    return false
+  }
+}
 let made = 0
 /** Репозиторий с папкой LOAD/, где таблицу buyers делает команда. */
 function folder({ command, entry, runs, variables, files = {} }: Made) {
