@@ -276,6 +276,10 @@ export const init = Command.make(
     list: toggle("list", "List the templates"),
     app: text("app", "<name>", `Application label written into LOAD/README.md (default: ${DEFAULT_APPLICATION})`),
     force: toggle("force", "Overwrite existing README.md / scenario.arazzo.yaml"),
+    agent: toggle(
+      "agent",
+      "Also install the skill for the project's coding agents and name it in AGENTS.md; without it these files stay as they are",
+    ),
     ci: optional(
       Flag.Literals("ci", CI_SYSTEMS).pipe(
         Flag.withDescription(
@@ -284,7 +288,7 @@ export const init = Command.make(
       ),
     ),
   },
-  Effect.fnUntraced(function* ({ dir, template, list, app, force, ci }) {
+  Effect.fnUntraced(function* ({ dir, template, list, app, force, agent, ci }) {
     if (ci !== undefined) return yield* writeCi(ci, dir ?? "LOAD")
     if (list) {
       addData({ templates: Object.entries(TEMPLATES).map(([name, { description }]) => ({ name, description })) })
@@ -312,9 +316,10 @@ export const init = Command.make(
     console.log(`  - ${initialized.success.readmePath}`)
     console.log(`  - ${initialized.success.arazzoPath}`)
     // Навык — рядом с LOAD/, для редакторов проекта; без их следов — для Claude Code. Правленый руками остаётся.
+    // Только по --agent: чужие AGENTS.md и папки редакторов без просьбы не меняются.
     const project = dirname(resolve(dir))
     const editors = editorsIn(project)
-    for (const file of skillFiles(project, editors.length > 0 ? editors : ["claude"])) {
+    for (const file of agent ? skillFiles(project, editors.length > 0 ? editors : ["claude"]) : []) {
       const kept = file.state === "fresh" || (file.state === "edited" && !force)
       const wrote = kept ? undefined : writeSkill(project, file)
       if (wrote !== undefined && Result.isFailure(wrote)) console.error(`  warning: could not write ${wrote.failure}`)
@@ -325,12 +330,17 @@ export const init = Command.make(
     }
     const ignored = ignoreClientEnv(dir)
     if (ignored) console.log(`  - ${ignored} (${CLIENT_ENV} added: the file for the key and the scenario's secrets)`)
-    console.log(
-      "  Claude Code, kept up to date instead of the copy: claude plugin install capacitylab-load --marketplace CapacityLove/capacitylab-agent-plugin",
-    )
-    console.log(
-      `  Other agents: capacitylab-load agent install --for ${EDITOR_IDS.filter((id) => !editors.includes(id)).join(",")}`,
-    )
+    if (agent) {
+      console.log(
+        "  Claude Code, kept up to date instead of the copy: claude plugin install capacitylab-load --marketplace CapacityLove/capacitylab-agent-plugin",
+      )
+      console.log(
+        `  Other agents: capacitylab-load agent install --for ${EDITOR_IDS.filter((id) => !editors.includes(id)).join(",")}`,
+      )
+    } else
+      console.log(
+        `  For a coding agent in this project: capacitylab-load agent install${editors.length > 0 ? "" : " --for claude"}`,
+      )
     console.log(`\nNext steps (an agent setting up a project follows https://capacitylab.dev/docs/onboard.md):`)
     console.log(`  1. capacitylab-load check ${dir}`)
     const target = `--target https://${app ?? DEFAULT_APPLICATION}`

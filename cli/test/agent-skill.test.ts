@@ -96,11 +96,25 @@ test("every editor gets its own front matter and the same body", () => {
   expect(cli("agent", "install", "--for", "vim").code).toBe(2)
 })
 
-test("init installs the skill next to LOAD/ and keeps an edited one", () => {
-  expect(cli("init", "LOAD").code).toBe(0)
+test("init leaves AGENTS.md and the editors' folders alone without --agent", () => {
+  mkdirSync(join(project, ".claude"))
+  writeFileSync(join(project, "AGENTS.md"), "# Rules\nours\n")
+  const { code, out } = cli("init", "LOAD")
+  expect(code).toBe(0)
+  expect(out).toContain("capacitylab-load agent install\n")
+  expect(at("AGENTS.md")).toBe("# Rules\nours\n")
+  expect(readdirSync(join(project, ".claude"))).toEqual([])
+  expect(existsSync(join(project, ".agents"))).toBe(false)
+  expect(cli("init", "LOAD", "--force", "--agent").code).toBe(0)
+  expect(at("AGENTS.md")).toContain("capacitylab-load:begin")
+  expect(at(CLAUDE)).toStartWith(SKILL)
+})
+
+test("init --agent installs the skill next to LOAD/, and --force replaces an edited one", () => {
+  expect(cli("init", "LOAD", "--agent").code).toBe(0)
   expect(at(CLAUDE)).toStartWith(SKILL)
   writeFileSync(join(project, CLAUDE), "ours")
-  expect(cli("init", "LOAD", "--force").code).toBe(0)
+  expect(cli("init", "LOAD", "--force", "--agent").code).toBe(0)
   expect(at(CLAUDE)).toStartWith(SKILL)
 })
 
