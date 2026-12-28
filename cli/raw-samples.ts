@@ -70,7 +70,7 @@ const MIB = 1024 * 1024
 /** «about 43 MiB (1 200 000 rows)»; `over` — в предел не поместится. Отбор по исходу заранее неизвестен. */
 export function samplesEstimate(plan: LoadPlan, path: string): Readonly<{ text: string; over: boolean }> | undefined {
   const { samples } = plan
-  const { requests } = forecastOf(plan, { engine: "blood", machineSize: undefined })
+  const { requests } = forecastOf(plan, { machineSize: undefined })
   if (samples === undefined || requests === null) return undefined
   const picked = samples.only !== undefined && samples.only !== "all"
   const rows = requests * (picked ? 1 : (samples.share ?? 1))

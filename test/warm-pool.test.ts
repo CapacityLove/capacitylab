@@ -69,13 +69,7 @@ describe("FLY_WARM_POOL", () => {
 describe("пулы двух образов", () => {
   const vars = { ...flyEnv, FLY_WARM_POOL: "fra:1x=2", FLY_REGIONS: "fra,iad" }
   const go = { region: "fra", size: "1x", count: 2, image: flyEnv.FLY_IMAGE }
-  it("без образа Blood его пула нет, с образом — свой", () => {
-    expect(poolEntriesOf({ ...vars, BLOOD_IMAGE: "", BLOOD_WARM_POOL: "iad:2x=1" })).toEqual([go])
-    expect(poolEntriesOf({ ...vars, BLOOD_IMAGE: "gen:blood", BLOOD_WARM_POOL: "iad:2x=1" })).toEqual([
-      go,
-      { region: "iad", size: "2x", count: 1, image: "gen:blood" },
-    ])
-  })
+  it("пул держит образ движка по умолчанию", () => expect(poolEntriesOf(vars)).toEqual([go]))
   it("задание с образом Blood машину Go не берёт", async () => {
     const claimed: string[] = []
     const pool: WarmPool = {

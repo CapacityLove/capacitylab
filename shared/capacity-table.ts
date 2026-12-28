@@ -14,7 +14,7 @@ export const CAPACITY_SHARE = 0.7
 export const CAPACITY_RUNS_MIN = 5
 
 export const CapacityTable = Schema.Struct({
-  engine: Schema.Literals(["go", "blood"]),
+  engine: Schema.Literal("blood"),
   version: Name,
   measured_at: Name,
   region: Name,
@@ -36,14 +36,14 @@ export const CapacityTable = Schema.Struct({
 export type CapacityTable = typeof CapacityTable.Type
 const Tables = Schema.Struct({ tables: Schema.Array(CapacityTable) })
 
-/** Измеренные таблицы; движка нет — его ёмкость пока оценка (generator-size.ts). */
+/** Измеренные таблицы; пусто — ёмкость пока оценка (generator-size.ts). */
 export const CAPACITY_TABLES = Schema.decodeUnknownSync(Tables)(measured).tables
 
 const LADDERS = { keep: "requests_per_s", tls: "new_tls_per_s", hold: "connections", body: "mbit_per_s" } as const
 
 /** Строка результатов: одна ступень одной лестницы на одной машине. */
 const Step = Schema.Struct({
-  engine: Schema.Literals(["go", "blood"]),
+  engine: Schema.Literal("blood"),
   version: Name,
   measured_at: Name,
   region: Name,
@@ -70,8 +70,8 @@ export function capacityTableOf(text: string, results: string): Result.Result<Ca
   }
   const [first] = steps
   if (first === undefined) return Result.fail(`${results}: no results`)
-  if (steps.some(({ engine, version }) => engine !== first.engine || version !== first.version))
-    return Result.fail(`${results}: one file is one version of one engine`)
+  if (steps.some(({ version }) => version !== first.version))
+    return Result.fail(`${results}: one file is one version of the engine`)
   const rows: Array<CapacityTable["rows"][number]> = []
   for (const cpus of [...new Set(steps.map((step) => step.cpus))].sort((a, b) => a - b)) {
     const size = steps.filter((step) => step.cpus === cpus)

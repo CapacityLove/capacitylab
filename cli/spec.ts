@@ -51,11 +51,11 @@ import { admitPlan } from "../shared/admission.js"
 import { CAPACITY_ESTIMATED } from "../shared/generator-size.js"
 import {
   CLOUD_ENGINE,
-  ENGINES,
+  ENGINE,
   capabilityRefusal,
   readsUser,
   requirementsOf,
-  type EngineId,
+  type Engine,
 } from "../shared/requirements.js"
 import { openInFlightOf, schedulesEnd } from "../shared/engine-load.js"
 import { gatherRefusal } from "../shared/gather.js"
@@ -155,8 +155,6 @@ export type CompileSpecOptions = Readonly<{
   warmupSeconds?: number
   /** Workflows with a schedule of their own; the others share the run's by weight. */
   schedules?: Readonly<Record<string, OwnSchedule>>
-  /** The engine the plan is for: what only a report shows goes to the engine that takes it. */
-  engine?: EngineId
   /** Every pause of the scenario times this (`--pauses`), 0 for none; default 1. */
   pauseFactor?: number
   /** What every random choice of the run comes from (`--seed`); default: the run id. */
@@ -1331,14 +1329,12 @@ function assemblePlan(
     compilerVersion: EXTERNAL_HTTP_COMPILER_VERSION,
     loadPlanDigest: folder.digest,
     title: folder.workload.name,
-    ...(options.engine === "blood" && folder.variables.length > 0
+    ...(folder.variables.length > 0
       ? { variables: Object.fromEntries(folder.variables.map(({ name, value }) => [name, String(value)])) }
       : {}),
-    ...(options.engine === "blood" && folder.environment !== undefined ? { environment: folder.environment.name } : {}),
-    ...(options.engine === "blood" && folder.preview.length > 0 ? { preview: folder.preview } : {}),
-    ...(options.engine !== CLOUD_ENGINE && parts.requestRateMilli !== undefined
-      ? { requestRateMilli: parts.requestRateMilli }
-      : {}),
+    ...(folder.environment !== undefined ? { environment: folder.environment.name } : {}),
+    ...(folder.preview.length > 0 ? { preview: folder.preview } : {}),
+    ...(parts.requestRateMilli !== undefined ? { requestRateMilli: parts.requestRateMilli } : {}),
     targets: parts.targetBaseUrls,
     operations: parts.operations,
     ...(Object.keys(folder.parsedData).length > 0 ? { data: folder.parsedData } : {}),
@@ -1571,7 +1567,6 @@ export function compileExecutionSpec(
         options.hosts,
       ),
     ),
-    options.engine,
   )
   if (Result.isFailure(accepted)) return Result.fail(accepted.failure)
   if (accepted.success.search !== undefined && JSON.stringify(accepted.success.workflows).includes("$run.progress"))
@@ -1716,13 +1711,13 @@ function withSlots<A>(value: A, slots: Readonly<Record<string, string>>): A {
 }
 
 /** The plan as the service takes it: the same schema and the same admission, so `check` refuses what a run would. */
-export function checkedPlan(raw: unknown, engine: EngineId = CLOUD_ENGINE): Result.Result<LoadPlan, string> {
+export function checkedPlan(raw: unknown): Result.Result<LoadPlan, string> {
   const decoded = Schema.decodeUnknownResult(LoadPlan, { onExcessProperty: "error" })(raw)
   if (Result.isFailure(decoded)) return Result.fail(`invalid_request: ${String(decoded.failure)}`)
   const plan = declareLabels(decoded.success)
   // Whether the tables fit is for the machine of the run: the service judges its own, an offline engine its own.
   const { dataFiles: _tables, ...withoutTables } = plan
-  const admitted = admitPlan(withoutTables, { engine })
+  const admitted = admitPlan(withoutTables)
   if (Result.isFailure(admitted)) return Result.fail(`${admitted.failure.code}: ${admitted.failure.message}`)
   const network = networkIssue(decoded.success)
   if (network !== undefined) return Result.fail(`invalid_request: ${network}`)
@@ -1730,22 +1725,16 @@ export function checkedPlan(raw: unknown, engine: EngineId = CLOUD_ENGINE): Resu
   return Result.succeed(requires.length === 0 ? plan : { ...plan, requires })
 }
 
-/** Whether a refusal is this engine's own, a capability it lacks or what one machine of it holds: another may take it. */
-export const isEngineRefusal = (refusal: string): boolean =>
-  /^(?:unsupported_capability|engine_rate_over_limit|in_flight_over_limit|sessions_over_limit|ports_over_limit): /u.test(
-    refusal,
-  )
-
 /** Why this engine cannot run the plan, as the service would refuse it. */
-export function engineRefusal(plan: LoadPlan, engine: EngineId): string | undefined {
-  const refused = capabilityRefusal(plan, ENGINES[engine])
+export function engineRefusal(plan: LoadPlan, engine: Engine = ENGINE): string | undefined {
+  const refused = capabilityRefusal(plan, engine)
   return refused === undefined ? undefined : `unsupported_capability: ${refused.message}`
 }
 
 /** The folder's profiles as plans, those that compile. */
-export const profilePlans = (folder: ParsedLoadFolder, engine?: EngineId): LoadPlan[] =>
+export const profilePlans = (folder: ParsedLoadFolder): LoadPlan[] =>
   Object.values(folder.profiles ?? {}).flatMap((profile) => {
-    const compiled = compileProfile(folder, profile, engine)
+    const compiled = compileProfile(folder, profile)
     return Result.isFailure(compiled) ? [] : [compiled.success.plan]
   })
 
@@ -1777,7 +1766,7 @@ export const endKeys = (from: Pick<RunProfile, "hardDrainSeconds" | "onBusy" | "
 })
 
 /** A profile compiled as `run --profile` would, without a target. */
-function compileProfile(folder: ParsedLoadFolder, profile: RunProfile, engine: EngineId = CLOUD_ENGINE) {
+function compileProfile(folder: ParsedLoadFolder, profile: RunProfile) {
   const options: CompileSpecOptions =
     profile.search !== undefined
       ? { search: profile.search }
@@ -1800,7 +1789,6 @@ function compileProfile(folder: ParsedLoadFolder, profile: RunProfile, engine: E
     ...(profile.maxVUs === undefined ? {} : { maxVUs: profile.maxVUs }),
     ...(profile.pauseFactor === undefined ? {} : { pauseFactor: profile.pauseFactor }),
     ...(profile.seed === undefined ? {} : { seed: profile.seed }),
-    engine,
   })
 }
 
@@ -1823,34 +1811,29 @@ export const estimateTargets = (folder: ParsedLoadFolder) =>
 const isPreview = (failure: string) => failure.startsWith("preview_required: ")
 
 /**
- * Why the service would refuse the folder's smoke run or a profile of it: one line per refused plan, and one line for
- * what `engine` cannot do, the same in every plan of the scenario.
+ * Why no run of the folder would start, its smoke run or a profile of it: one line per refused plan, and one line for
+ * what the engine cannot do, the same in every plan of the scenario.
  */
-export function planRefusals(
-  folder: ParsedLoadFolder,
-  engine: EngineId = CLOUD_ENGINE,
-  regions = folder.regions,
-): string[] {
+export function planRefusals(folder: ParsedLoadFolder, regions = folder.regions): string[] {
   const plans: { name: string; compiled: ReturnType<typeof compileProfile>; machines?: number | undefined }[] = [
     {
       name: "smoke",
-      compiled: compileExecutionSpec(folder, { targets: estimateTargets(folder), smoke: true, engine }),
+      compiled: compileExecutionSpec(folder, { targets: estimateTargets(folder), smoke: true }),
     },
     ...Object.values(folder.profiles ?? {}).map((profile) => ({
       name: `profile ${profile.name}`,
-      compiled: compileProfile(folder, profile, engine),
+      compiled: compileProfile(folder, profile),
       machines: profile.machines ?? folder.machines,
     })),
   ]
   const unsupported = plans.flatMap(({ compiled }) =>
-    Result.isFailure(compiled) ? [] : (engineRefusal(compiled.success.plan, engine) ?? []),
+    Result.isFailure(compiled) ? [] : (engineRefusal(compiled.success.plan) ?? []),
   )
   return [
     ...plans.flatMap(({ name, compiled, machines }) => {
       if (Result.isFailure(compiled)) return isPreview(compiled.failure) ? [] : [`${name}: ${compiled.failure}`]
       if (regions === undefined) {
         const admitted = admitPlan(compiled.success.plan, {
-          engine,
           machines,
           machineSize: folder.machineSize,
           regions: folder.regions !== undefined,
@@ -1879,20 +1862,20 @@ export function planRefusals(
   ]
 }
 
+/** What only a local run takes: the folder is fine, and the cloud refuses it. */
+export function cloudRefusal(folder: ParsedLoadFolder): string | undefined {
+  const smoke = compileExecutionSpec(folder, { targets: estimateTargets(folder), smoke: true })
+  return Result.isFailure(smoke) ? undefined : engineRefusal(smoke.success.plan, CLOUD_ENGINE)
+}
+
 /**
  * A profile's engine load at its peak, its drain and its machines, as the service computes them for its price
  * (`admitPlan` over the compiled plan). Undefined when the profile does not compile or is refused (check reports why).
  */
-export function profileEngineOf(
-  folder: ParsedLoadFolder,
-  profile: RunProfile,
-  engine: EngineId = CLOUD_ENGINE,
-  regions = folder.regions,
-) {
-  const compiled = compileProfile(folder, profile, engine)
+export function profileEngineOf(folder: ParsedLoadFolder, profile: RunProfile, regions = folder.regions) {
+  const compiled = compileProfile(folder, profile)
   if (Result.isFailure(compiled)) return undefined
   const admitted = admitPlan(compiled.success.plan, {
-    engine,
     machines: regions === undefined ? (profile.machines ?? folder.machines) : undefined,
     machineSize: folder.machineSize,
     regions: regions !== undefined,
@@ -1903,8 +1886,8 @@ export function profileEngineOf(
     load: machines?.load ?? load,
     drainS,
     machines: machines?.count ?? 1,
-    sizing: { engine, cpus: folder.machineSize },
-    estimated: CAPACITY_ESTIMATED[engine],
+    sizing: { cpus: folder.machineSize },
+    estimated: CAPACITY_ESTIMATED,
   }
 }
 

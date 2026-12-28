@@ -11,8 +11,8 @@ const Subschema = Schema.Union([Schema.Boolean, Schema.Record(Schema.String, Sch
 const Subschemas = Schema.Record(Schema.String, Subschema)
 
 /**
- * The JSON Schema keywords the generator engine checks: schemaHolds in
- * generator/engine/internal/workflow/schema.go. The shared corpus testdata/golden/input-schema.json
+ * The JSON Schema keywords the generator engine checks: the shared corpus
+ * test/fixtures/engine/input-schema.json
  * holds a value each of them refuses.
  */
 export const inputConstraints = {

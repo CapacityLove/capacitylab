@@ -3,7 +3,6 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSyn
 import { tmpdir } from "node:os"
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path"
 import { Effect, Option, Result, Schema } from "effect"
-import { ENGINES } from "../../shared/requirements.js"
 import type { COMMAND_DATA } from "../output-schema.js"
 import { callCli, type Envelope } from "./call.js"
 
@@ -90,9 +89,6 @@ const loadArgs = (root: string, { folder: path, ...input }: typeof Load.Type): r
 /** `--name=value` одним словом: значение с дефиса не станет другим флагом. */
 const flag = (name: string, value: string | number | undefined): readonly string[] =>
   value === undefined ? [] : [`--${name}=${value}`]
-const engine = optionalKey(
-  Schema.Literals(Object.keys(ENGINES)).annotate({ description: "Engine of the key, if not the default" }),
-)
 
 // ---- Инструменты ----
 
@@ -137,8 +133,8 @@ export const TOOLS: readonly McpTool[] = [
     "check",
     LOCAL,
     "Validate a LOAD/ folder: its errors with the place of each and the section of the guide that explains it. No network, no key.",
-    { folder: Folder, env: load.env, engine, part },
-    (root, input) => [folder(root, input.folder), ...flag("env", input.env), ...flag("engine", input.engine)],
+    { folder: Folder, env: load.env, part },
+    (root, input) => [folder(root, input.folder), ...flag("env", input.env)],
   ),
   tool(
     "import",
@@ -166,8 +162,8 @@ export const TOOLS: readonly McpTool[] = [
     "check",
     { readOnly: false, destructive: false },
     "Price of a run and the digest of its plan. Nothing is charged and no load starts. Sends the plan without secrets to the service, which keeps an unlisted preview page for the user. Show the price and the page to the user and wait for a clear yes before `run`.",
-    { ...load, engine },
-    (root, input) => [...loadArgs(root, input), ...flag("engine", input.engine), "--share"],
+    load,
+    (root, input) => [...loadArgs(root, input), "--share"],
     ({ preview, forecast }) => ({ preview, ...(forecast === undefined ? {} : { forecast }) }),
   ),
   tool(

@@ -536,8 +536,7 @@ function pointerValue(value: unknown, pointer: string): unknown {
 }
 /**
  * Selection preserves value types. Singular JSONPath binds a value, plural binds a nodelist. Nothing in the CLI selects
- * values: this (with the XPath reading above) is the oracle the tests hold the Go engine to, through the shared corpus
- * (cli/test/engine-corpus.test.ts; selectJSON in the engine's workflow/values.go).
+ * values: this (with the XPath reading above) is the oracle of the shared corpus (cli/test/engine-corpus.test.ts).
  */
 export function selectJson(selector: JsonSelector, context: unknown): unknown {
   if (typeof selector.selector !== "string") return selectionFailure()

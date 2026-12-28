@@ -18,7 +18,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"capacitylab.dev/engine/internal/media"
+	"capacitylab.dev/stand/ws/media"
 	"github.com/gorilla/websocket"
 	"github.com/livekit/protocol/auth"
 )
@@ -707,6 +707,9 @@ func main() {
 	}
 	if srv.livekitURL != "" {
 		log.Printf("synthetic ws stand LiveKit transport enabled (%s)", srv.livekitURL)
+	}
+	if grpcAddr := os.Getenv("GRPC_LISTEN_ADDR"); grpcAddr != "" {
+		go func() { log.Fatal(grpcServer(grpcAddr, srv).ListenAndServe()) }()
 	}
 	server := &http.Server{Addr: addr, Handler: srv, ReadHeaderTimeout: 10 * time.Second}
 	log.Printf("synthetic ws stand listening on %s", addr)

@@ -258,20 +258,11 @@ describe("прогон из нескольких регионов", () => {
     expect((await job(fake, id, jobs[1]!.runToken, t0 + 21_000)).status).toBe(410)
   })
 
-  it("отказы: region вместе с regions, закрытая модель; прогон на одной машине — одна часть", async () => {
+  it("region вместе с regions — отказ; закрытая модель делится; прогон на одной машине — одна часть", async () => {
     const fake = fakeLauncher()
-    const { key } = await issueKey(fake)
+    const { key } = await issueKey(fake, { credits: 100, max_concurrent_runs: 5 })
     const both = await startRun(fake, key, "both", { ...spec(), regions: { fra: 1, iad: 1 } }, t0)
     expect([both.status, both.body.error.code]).toEqual([400, "invalid_request"])
-    const closed = await startRun(
-      fake,
-      key,
-      "closed",
-      multi({ fra: 1, iad: 1 }, { closed: { users: 5, maxRateMilli: 5000 } }),
-      t0,
-    )
-    expect([closed.status, closed.body.error.code]).toEqual([400, "regions_unsupported"])
-    expect(fake.state.started).toHaveLength(0)
     const single = await startRun(fake, key, "single", spec(), t0)
     const token = fake.state.started[0]!.runToken
     expect(await partsOf(single.body.id)).toMatchObject([
@@ -289,6 +280,15 @@ describe("прогон из нескольких регионов", () => {
       .where(eq(runs.id, single.body.id))
       .get()
     expect(row).toEqual({ status: "running", claimed_at: t0 + 2_000, job_payload: null })
+    const closed = await startRun(
+      fake,
+      key,
+      "closed",
+      { ...multi({ fra: 1, iad: 1 }, { closed: { users: 5, maxRateMilli: 5000 } }), allow_overlap: true },
+      t0,
+    )
+    expect(closed.status, JSON.stringify(closed.body)).toBe(202)
+    expect(fake.state.started).toHaveLength(3)
   })
 
   it("rate-поиск и --adaptive-hold из нескольких регионов принимаются; поиск комнат отклоняется", async () => {

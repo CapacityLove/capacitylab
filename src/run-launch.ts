@@ -7,7 +7,6 @@ import {
   agentRegionsOf,
   agentRegionsTaken,
   agentRegionTaken,
-  generatorTagOf,
   requireAgentRegions,
 } from "./agent"
 import {
@@ -62,13 +61,13 @@ import { scenarioKeyOf } from "./summary-store"
 import { scenarioOutline } from "../shared/analysis/scenario"
 import { planCapabilities } from "../shared/capabilities"
 import { withArmed } from "../shared/armed"
-import { LIVE_CONTROL, liveControlOf } from "../shared/live-control"
+import { liveControlOf } from "../shared/live-control"
 import { MEDIA_MEMBERS_PER_MACHINE, MEDIA_VIDEO_STREAMS_PER_MACHINE, type AnalyzedSpec } from "../shared/admission"
 import { mediaMembersOf } from "../shared/engine-load"
 import { shareOf } from "../shared/generator-size"
-import { CLOUD_ENGINE, type EngineId, ENGINES, engineCan, withRunTags } from "../shared/requirements"
+import { CLOUD_ENGINE, withRunTags } from "../shared/requirements"
 import { agreedRateOf, highRateRefusal, isHighRate, loadedHostsOf, targetLimitsOf } from "./target-limits"
-import { engineBuildOf, engineOf, imageOf } from "./engine-choice"
+import { engineBuildOf, tagOf } from "./engine-choice"
 import {
   admit,
   machineSeconds,
@@ -159,7 +158,6 @@ type CreateRunInput = {
 type Accepted = {
   input: CreateRunInput
   db: Db
-  engine: EngineId
   analyzed: Omit<ReturnType<typeof admit>, "unlistedOrigins">
   runId: string
   runToken: string
@@ -258,13 +256,7 @@ function partPlansOf(env: Env, analyzed: AnalyzedSpec, shares: RegionShare[], to
  * (many-machines, media-machines) — N машин с равными долями; комнаты медиа целиком на одной. Прогон, который на несколько
  * машин не делится, — отказ до списания.
  */
-export function machinesOf(
-  env: Env,
-  analyzed: AnalyzedSpec,
-  plan: RegionShare[],
-  spec: RunRequest["spec"],
-  engine: EngineId,
-) {
+export function machinesOf(env: Env, analyzed: AnalyzedSpec, plan: RegionShare[], spec: RunRequest["spec"]) {
   const heaviest = plan.reduce((best, part) => (part.weight > best.weight ? part : best))
   const machines = analyzed.smoke ? 1 : (analyzed.machines?.count ?? 1)
   const media = mediaMembersOf(spec) > 0
@@ -276,7 +268,7 @@ export function machinesOf(
         ? plan
         : [heaviest]
   const multi = shares.length > 1
-  if (multi) requireSplittable(analyzed, engine)
+  if (multi) requireSplittable(analyzed)
   if (multi && (machines === 1 || !media)) requireNoEmptyPart(spec, shares)
   requireSearchSplits(spec, multi)
   const totalWeight = shares.reduce((sum, part) => sum + part.weight, 0)
@@ -291,12 +283,11 @@ export function machinesOf(
   }
 }
 
-/** Выше обычного потолка и больше одной машины на Blood: чего не хватает прогону. Отказ — до сети и до списания. */
+/** Выше обычного потолка и больше одной машины: чего не хватает прогону. Отказ — до сети и до списания. */
 export async function requireHighRateAllowed(
   db: Db,
   request: RunRequest,
   key: { readonly id: string },
-  engine: EngineId,
   run: { analyzed: AnalyzedSpec; machines: number; price: number; startAt: number },
 ) {
   const limits = await targetLimitsOf(db, key.id)
@@ -304,14 +295,13 @@ export async function requireHighRateAllowed(
   const refused = highRateRefusal({
     ...run,
     plan: request.spec,
-    engine,
     maxPrice: request.max_price_credits,
     limits,
     endsAt,
   })
   if (refused !== undefined) throw refused
   return {
-    high: engine !== CLOUD_ENGINE && isHighRate(request.spec, run.analyzed),
+    high: isHighRate(request.spec, run.analyzed),
     /** Предел каждого хоста на время прогона; учебный магазин общий, у него свои правила. */
     agreed: Object.fromEntries(
       loadedHostsOf(request.spec)
@@ -328,10 +318,10 @@ export const runWindowMs = (
 
 /**
  * Генератор получает ровно тот origin, который проверен: не исходную строку клиента. Метки прогона нужны экспорту
- * OTLP, в плане клиента их нет; движок Go поля не знает.
+ * OTLP, в плане клиента их нет.
  */
-async function jobPayloadJsonOf(env: Env, runId: string, runRequest: RunRequest, engine: EngineId): Promise<string> {
-  const plan = withRunTags(runRequest.spec, runRequest.tags, ENGINES[engine].capabilities)
+async function jobPayloadJsonOf(env: Env, runId: string, runRequest: RunRequest): Promise<string> {
+  const plan = withRunTags(runRequest.spec, runRequest.tags, CLOUD_ENGINE.capabilities)
   const payload: StoredJobPayload = {
     run_id: runId,
     plan: await stashSpec(env.REPORTS, {
@@ -887,12 +877,13 @@ export function launchShape(
 }
 
 /** Приложение и образ машины. Образ изолированного приложения деплой собирает под тем же тегом, что FLY_IMAGE (wrangler.jsonc). */
-const imageOverridesOf = (env: Env, key: KeyGrant, engine: EngineId) =>
+const imageOverridesOf = (env: Env, key: KeyGrant) =>
   key.staticEgress === true
-    ? { appName: env.FLY_STATIC_APP, image: `registry.fly.io/${env.FLY_STATIC_APP}:${generatorTagOf(env)}` }
-    : engine === CLOUD_ENGINE
-      ? {}
-      : { image: imageOf(env, engine) }
+    ? {
+        appName: env.FLY_STATIC_APP,
+        image: `registry.fly.io/${env.FLY_STATIC_APP}:${tagOf(env.FLY_IMAGE)}`,
+      }
+    : {}
 
 /** Отказ запуска виден в логах Worker: прогон, приложение (или машина агента), регион и статус. Без токенов. */
 function logLaunchRefused(
@@ -932,7 +923,7 @@ async function reloadRun(db: Db, runId: string): Promise<RunRow> {
 async function launchParts(run: Accepted): Promise<RunRow> {
   const { input, db, runId, partPlans } = run
   const { env, launcher, origin, now } = input
-  const imageOverrides = imageOverridesOf(env, input.key, run.engine)
+  const imageOverrides = imageOverridesOf(env, input.key)
   const launchAt = Date.now()
   const outcomes = await Promise.all(
     partPlans.map((part) =>
@@ -1034,7 +1025,7 @@ export const armedRequest = <R extends Pick<RunRequest, "spec" | "armed">>(reque
 function publicSpecJsonOf(
   input: CreateRunInput,
   analyzed: AnalyzedSpec,
-  where: { engine: EngineId; multi: boolean; machines: number; region: string; shares: RegionShare[]; startAt: number },
+  where: { multi: boolean; machines: number; region: string; shares: RegionShare[]; startAt: number },
   unlistedOrigins: string[],
   hostProofs: unknown,
 ): string {
@@ -1061,9 +1052,10 @@ function publicSpecJsonOf(
     ...(runRequest.client === undefined ? {} : { client: runRequest.client }),
     ...(key.staticEgress === true ? { static_egress: true as const } : {}),
     ...(key.privateReports === true ? { private_reports: true as const } : {}),
-    engine: engineBuildOf(env, where.engine),
+    engine: engineBuildOf(env),
     capabilities: planCapabilities(runRequest.spec),
-    control: liveControlOf(runRequest.spec, engineCan(LIVE_CONTROL)),
+    // Движок команды принимает, но в облаке управление на ходу не проверено настоящим прогоном: пока выключено.
+    control: liveControlOf(runRequest.spec, false),
     schedule: scheduleOf(runRequest.spec),
     operations: operationsOf(runRequest.spec),
     graph: scenarioPlanOf(runRequest.spec),
@@ -1098,8 +1090,7 @@ export async function createRun(received: CreateRunInput): Promise<{ run: RunRow
   await requireExpectedPlan(received.request)
 
   const plan = planRegions(runRequest, env, key)
-  const engine = engineOf(env, key, plan)
-  const { unlistedOrigins, ...analyzed } = admit(runRequest, key, input.hard, engine)
+  const { unlistedOrigins, ...analyzed } = admit(runRequest, key, input.hard)
   await requireBaseline(db, key.id, runRequest.baseline_run_id)
   // Окна тестирования хоста: smoke (одна итерация) не нагрузка и идёт всегда. В окно помещается
   // весь прогон плюс запуск генератора (до START_GRACE_MS) и его минута на завершение. Окно прогона, который
@@ -1108,15 +1099,9 @@ export async function createRun(received: CreateRunInput): Promise<{ run: RunRow
     await requireWindows(db, key.id, analyzed.targetOrigins, runWindowMs(analyzed), now)
   }
   // Сеть — только после всех чистых проверок и до списания: отказ ничего не стоит.
-  const { shares, multi, machines, totalWeight, partPlans, price } = machinesOf(
-    env,
-    analyzed,
-    plan,
-    runRequest.spec,
-    engine,
-  )
+  const { shares, multi, machines, totalWeight, partPlans, price } = machinesOf(env, analyzed, plan, runRequest.spec)
   requireMaxPrice(runRequest, price)
-  const { high, agreed } = await requireHighRateAllowed(db, runRequest, key, engine, {
+  const { high, agreed } = await requireHighRateAllowed(db, runRequest, key, {
     analyzed,
     machines,
     price,
@@ -1145,7 +1130,7 @@ export async function createRun(received: CreateRunInput): Promise<{ run: RunRow
   const publicSpecJson = publicSpecJsonOf(
     input,
     analyzed,
-    { engine, multi, machines, region, shares, startAt },
+    { multi, machines, region, shares, startAt },
     unlistedOrigins,
     hostProofs,
   )
@@ -1153,7 +1138,7 @@ export async function createRun(received: CreateRunInput): Promise<{ run: RunRow
   const runId = crypto.randomUUID()
   // У прогона на одной машине токен прогона и есть токен его части: им машина забирает задание и шлёт ход.
   const runToken = multi ? randomToken() : partPlans[0]!.token
-  const jobPayloadJson = await jobPayloadJsonOf(env, runId, runRequest, engine)
+  const jobPayloadJson = await jobPayloadJsonOf(env, runId, runRequest)
 
   const activeRps = analyzed.smoke ? 0 : analyzed.rps
   // На общем учебном магазине у счёта один прогон, что бы ни просил сценарий.
@@ -1222,6 +1207,6 @@ export async function createRun(received: CreateRunInput): Promise<{ run: RunRow
     )
   }
 
-  const accepted: Accepted = { input, db, engine, analyzed, runId, runToken, region, partPlans, allowOverlap, origins }
+  const accepted: Accepted = { input, db, analyzed, runId, runToken, region, partPlans, allowOverlap, origins }
   return { run: await launchParts(accepted), replayed: false }
 }

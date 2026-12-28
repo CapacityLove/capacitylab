@@ -30,8 +30,6 @@ A k6 script that builds its options in code: run `k6 inspect script.js > inspect
 
 What the source decides during the run is carried over as [steps inside a step](/docs/load-format.md): loops, `if`, random and weighted branches, groups and transactions, requests sent together, lists taken from an answer, regular expressions, soft checks. A condition is read as text: one that compares statuses, extracted values, variables or the iteration number is translated, a call of your own function is not, and its steps are switched off.
 
-Such a folder runs only on the new engine, locally, and the import says so: `check ./LOAD --engine blood`. The cloud engine takes a folder without these parts.
-
 A recording is written one request after another; `--parallel` sends together the requests that overlapped in the browser, `--collapse-redirects` makes one step of a redirect and the request it led to.
 
 ## Values that travel between requests

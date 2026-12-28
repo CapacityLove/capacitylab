@@ -10,10 +10,7 @@ const dir = mkdtempSync(join(tmpdir(), "capacitylab-upload-"))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 const CLI = join(import.meta.dir, "../cli.ts")
 const sample = JSON.parse(
-  readFileSync(
-    new URL("../../generator/engine/internal/summary/testdata/summary2-sample.json", import.meta.url).pathname,
-    "utf8",
-  ),
+  readFileSync(new URL("../../test/fixtures/engine/summary2-sample.json", import.meta.url).pathname, "utf8"),
 )
 const operation = (name: string, requests = 100) => ({
   operation: name,

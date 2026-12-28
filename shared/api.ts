@@ -39,10 +39,8 @@ import {
   Summary,
   UpdateKeyHosts,
   UserLink,
-  EngineName,
   SetTargetLimit,
   TargetHost,
-  KeyEngine,
   UpdateKeyLimits,
   NotificationInput,
   SuiteRequest,
@@ -875,7 +873,7 @@ export class RunAuthorization extends HttpApiMiddleware.Service<RunAuthorization
 
 class Generator extends HttpApiGroup.make("generator")
   .add(
-    /** Задание движку (src/runs.ts JobPayload): его форму знает generator/engine (internal/job), здесь — только что это объект. */
+    /** Задание движку (src/runs.ts JobPayload): его форму знает движок, здесь — только что это объект. */
     HttpApiEndpoint.get("job", "/runs/:id/job", {
       ...runId,
       success: Schema.StructWithRest(Struct({ run_id: Str }), [Schema.Record(Str, Schema.Unknown)]),
@@ -1046,17 +1044,6 @@ class Admin extends HttpApiGroup.make("admin")
     HttpApiEndpoint.post("accessKey", "/admin/access-keys/:id", {
       ...keyId,
       success: Struct({ ...AccessKey.fields, key_id: Str, ...StoppedRuns }),
-      error: failures,
-    }),
-    // Движок ключа доступа (openspec/changes/cloud-engine-choice): go — умолчание сервиса.
-    HttpApiEndpoint.post("keyEngine", "/admin/access-keys/:id/engine", {
-      ...keyId,
-      payload: KeyEngine,
-      success: Struct({ id: Str, key_id: Str, engine: EngineName }),
-      error: failures,
-    }),
-    HttpApiEndpoint.post("resetEngines", "/admin/engines/reset", {
-      success: Struct({ reset: List(Str) }),
       error: failures,
     }),
     // Предел цели, согласованный с её владельцем (openspec/changes/many-machines): повтор заменяет прежний.

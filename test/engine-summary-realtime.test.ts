@@ -1,10 +1,10 @@
-// Сводка движка на Go с блоками задачи 14 (generator/engine/internal/summary, TestRealtimeFixture): поток SSE,
+// Сводка движка: поток SSE,
 // сессии WebSocket по прогону и ступени, ответы из кеша, фон, четверти soak, setup и teardown проходят настоящую
 // схему summary/2 и предел размера.
 import { Schema } from "effect"
 import { expect, it } from "vitest"
 import { Summary, SUMMARY_MAX_BYTES } from "../shared/analysis/summary"
-import sample from "../generator/engine/internal/summary/testdata/summary2-realtime.json"
+import sample from "./fixtures/engine/summary2-realtime.json"
 
 it("сводка движка с потоками, сессиями, кешем, фоном и soak проходит схему summary/2", () => {
   expect(new TextEncoder().encode(JSON.stringify(sample)).length).toBeLessThanOrEqual(SUMMARY_MAX_BYTES)

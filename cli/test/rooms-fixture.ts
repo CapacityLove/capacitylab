@@ -2,7 +2,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-const PROTO = new URL("../../generator/engine/testdata/protobuf/table.v1.proto", import.meta.url).pathname
+const PROTO = new URL("../../test/fixtures/engine/protobuf/table.v1.proto", import.meta.url).pathname
 const target = "{$sourceDescriptions.target.url}"
 
 /** The game of the design (openspec/changes/websocket-rooms/design.md): ten seats, a lobby by seat 0, a protobuf session. */

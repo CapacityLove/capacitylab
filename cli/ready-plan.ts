@@ -5,10 +5,10 @@ import { Effect, Predicate, Result } from "effect"
 import { compareVersions } from "../shared/cli-version.js"
 import { LOAD_PLAN_SCHEMA, receiversOf, telemetrySlots, type LoadPlan } from "../shared/load-plan.js"
 import { EXTERNAL_HTTP_COMPILER_VERSION } from "../shared/program/harness-constants.js"
-import { CLOUD_ENGINE, requirementsOf, type EngineId } from "../shared/requirements.js"
+import { CLOUD_ENGINE, requirementsOf } from "../shared/requirements.js"
 import { UsageError } from "./errors.js"
 import type { CompileFlags } from "./run-options.js"
-import { checkedPlan, engineRefusal, isEngineRefusal, type CompiledExecutionSpec } from "./spec.js"
+import { checkedPlan, engineRefusal, type CompiledExecutionSpec } from "./spec.js"
 import { stdinText } from "./secret-sources.js"
 import { planReceiversOf, telemetrySecretsOf, type TelemetrySpec } from "./telemetry.js"
 
@@ -26,22 +26,19 @@ export function planFlagsRefusal(flags: CompileFlags, tables: readonly string[])
     : `--plan runs the plan as it is: drop ${given.join(", ")}, or give them to capacitylab-load compile`
 }
 
-/** `keyEngine` — the engine the operator gave the key: asked only when the default one cannot run the plan. */
-export const readPlan = Effect.fnUntraced(function* (source: string, keyEngine: Effect.Effect<EngineId>) {
+export const readPlan = Effect.fnUntraced(function* (source: string) {
   const text = yield* Effect.tryPromise({
     try: () => (source === "-" ? stdinText() : Promise.resolve(readFileSync(source, "utf8"))),
     catch: () => new UsageError({ message: `--plan ${source}: the file cannot be read` }),
   })
-  const parsed = parsePlan(text)
-  const engine = Result.isFailure(parsed) && isEngineRefusal(parsed.failure) ? yield* keyEngine : CLOUD_ENGINE
   const plan = yield* Effect.mapError(
-    Effect.fromResult(engine === CLOUD_ENGINE ? parsed : parsePlan(text, engine)),
+    Effect.fromResult(parsePlan(text)),
     (message) => new UsageError({ message: `--plan ${source}: ${message}` }),
   )
-  return { plan, engine }
+  return { plan }
 })
 
-export function parsePlan(text: string, engine: EngineId = CLOUD_ENGINE): Result.Result<LoadPlan, string> {
+export function parsePlan(text: string): Result.Result<LoadPlan, string> {
   const parsed = Result.try((): unknown => JSON.parse(text))
   if (Result.isFailure(parsed) || !Predicate.isObject(parsed.success)) return Result.fail("this is not a JSON plan")
   const { schema, compilerVersion } = parsed.success as Record<string, unknown>
@@ -56,9 +53,9 @@ export function parsePlan(text: string, engine: EngineId = CLOUD_ENGINE): Result
     return Result.fail(
       `it was made by the compiler ${compilerVersion}, and this CLI has ${EXTERNAL_HTTP_COMPILER_VERSION}: update the CLI or ${REBUILD}`,
     )
-  const checked = checkedPlan(parsed.success, engine)
+  const checked = checkedPlan(parsed.success)
   if (Result.isFailure(checked)) return checked
-  const refused = engineRefusal(checked.success, engine)
+  const refused = engineRefusal(checked.success, CLOUD_ENGINE)
   return refused === undefined ? checked : Result.fail(refused)
 }
 

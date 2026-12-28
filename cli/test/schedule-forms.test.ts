@@ -263,7 +263,7 @@ test("закрытая модель: ступени пользователей �
     { users: ["20:1m"], warmup: "10s" },
   ]) {
     const read = folder(wrong)
-    expect(Result.isFailure(read) || planRefusals(read.success, "blood").length > 0).toBe(true)
+    expect(Result.isFailure(read) || planRefusals(read.success).length > 0).toBe(true)
   }
 })
 

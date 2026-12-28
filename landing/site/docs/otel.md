@@ -43,12 +43,12 @@ x-capacitylab-load:
   for the duration histograms). It stores cumulative series: write `temporality: cumulative` (below).
   With delta it needs `--enable-feature=otlp-deltatocumulative` or a Collector with the
   `deltatocumulative` processor in front. It takes no traces: write `traces: {enabled: false}`, or they
-  count as dropped (the Blood engine finds that out itself, see below).
+  count as dropped (the engine finds that out itself, see below).
 
 ## A receiver with its own certificate
 
 A Collector inside a company usually has a certificate of the company's own authority, and may ask the
-generator for one too. The PEM texts are secrets, as the header values are (Blood engine):
+generator for one too. The PEM texts are secrets, as the header values are:
 
 ```yaml
 x-capacitylab-load:
@@ -75,8 +75,7 @@ and `OTEL_EXPORTER_OTLP_CLIENT_KEY`; their text travels as secrets.
 
 ## A receiver that wants an AWS signature
 
-An address of AWS, such as the one of X-Ray for traces, takes only requests signed with Signature Version 4
-(Blood engine):
+An address of AWS, such as the one of X-Ray for traces, takes only requests signed with Signature Version 4:
 
 ```yaml
 x-capacitylab-load:
@@ -104,7 +103,7 @@ x-capacitylab-load:
 ## Events of the run
 
 While the load runs, the receiver also gets its events as OTLP logs at `/v1/logs`, so that who is on duty sees
-that a peak is a test (Blood engine):
+that a peak is a test:
 
 | `event_name` | Level | Attributes beside `capacitylab.run.id`, `server.address` (host names of the target) and tags |
 | --- | --- | --- |
@@ -202,7 +201,7 @@ service:
 ## Several receivers
 
 `telemetry` may be a list of up to three receivers, for metrics in Prometheus and spans in Tempo without a
-Collector (Blood engine):
+Collector:
 
 ```yaml
 x-capacitylab-load:
@@ -225,7 +224,7 @@ x-capacitylab-load:
 
 ## Choosing what is sent
 
-These settings need the Blood engine:
+More settings:
 
 ```yaml
 x-capacitylab-load:
@@ -271,7 +270,7 @@ x-capacitylab-load:
 
 ## The check before the load
 
-The Blood engine sends an empty request of metrics and one of traces before setup, both at once, and waits up to 5 s.
+The engine sends an empty request of metrics and one of traces before setup, both at once, and waits up to 5 s.
 What it heard is in the summary, `otlp.check`, and in one line of the log when something is wrong:
 
     OTLP receiver otlp.example.com: metrics ok, traces refused (HTTP 404) — the run goes on without traces
@@ -292,9 +291,9 @@ A run from several regions exports from each machine.
 
 | Metric | Kind, unit | In Prometheus | Attributes | What |
 |---|---|---|---|---|
-| `http.client.request.duration` | histogram, `s` | `http_client_request_duration_seconds` | `http.request.method`, `server.address`, `url.template`, `http.response.status_code`, `error.type`, `capacitylab.workflow`, `capacitylab.step`, `capacitylab.stage` | requests, from sending to the last byte; `error.type` is the summary's failure reason: a status, `check`, `timeout`, `no_response`; the Blood engine puts the network code there instead of `timeout` and `no_response`: `connect_refused`, `dns_timeout`, `body_cut`, …; each point's exemplar is the slowest request of that second, with its trace id |
+| `http.client.request.duration` | histogram, `s` | `http_client_request_duration_seconds` | `http.request.method`, `server.address`, `url.template`, `http.response.status_code`, `error.type`, `capacitylab.workflow`, `capacitylab.step`, `capacitylab.stage` | requests, from sending to the last byte; `error.type` is the summary's failure reason: a status, `check`, `timeout`, `no_response`, or the network code instead of the last two: `connect_refused`, `dns_timeout`, `body_cut`, …; each point's exemplar is the slowest request of that second, with its trace id |
 | `capacitylab.request.intended_duration` | histogram, `s` | `capacitylab_request_intended_duration_seconds` | `capacitylab.workflow`, `capacitylab.step`, `capacitylab.stage` | from the moment the schedule planned the request (a first step includes the wait for a free slot): what a user would have waited |
-| `capacitylab.group.duration` | histogram, `s` | `capacitylab_group_duration_seconds` | `capacitylab.workflow`, `capacitylab.group`, `capacitylab.outcome` | one finished pass of a group of steps (load-format.md, `group`), pauses included; `capacitylab.group` is the path, e.g. `checkout/pay`, `capacitylab.outcome` is `completed`, `failed`, `refused` or `cut`. The Blood engine only |
+| `capacitylab.group.duration` | histogram, `s` | `capacitylab_group_duration_seconds` | `capacitylab.workflow`, `capacitylab.group`, `capacitylab.outcome` | one finished pass of a group of steps (load-format.md, `group`), pauses included; `capacitylab.group` is the path, e.g. `checkout/pay`, `capacitylab.outcome` is `completed`, `failed`, `refused` or `cut`. |
 | `capacitylab.group.response` | histogram, `s` | `capacitylab_group_response_seconds` | `capacitylab.workflow`, `capacitylab.group`, `capacitylab.outcome` | the part of that pass spent waiting for answers |
 | `dns.lookup.duration` | histogram, `s` | `dns_lookup_duration_seconds` | `server.address` | DNS lookups of new connections |
 | `http.client.connection.duration` | histogram, `s` | `http_client_connection_duration_seconds` | `server.address` | connect plus TLS of new connections |
@@ -332,7 +331,7 @@ Two shares of traces, decided per trace (a whole iteration):
   is always a request whose span was sent.
 
 `slowerThan` replaces the floating p99 by limits of your own, and then a whole iteration goes, not a lone
-request (Blood engine):
+request:
 
 ```yaml
     traces:

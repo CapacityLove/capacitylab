@@ -21,16 +21,16 @@ const failure = (raw: unknown, table?: readonly Feature[]) => {
 
 test("поле без имени отказано одной строкой, вставленная подсказка проходит", () => {
   const folder = opened({ steps, load: { connections } })
-  const refused = planRefusals(folder, "blood")
+  const refused = planRefusals(folder)
   expect(refused).toHaveLength(1)
   expect(refused[0]).toStartWith("preview_required: ")
   const line = refused[0]!.split("\n").at(-1)!.trim()
   expect(line).toBe(`preview: [${ID}]`)
   const agreed = opened({ steps, load: { connections, preview: [ID] } })
-  expect(planRefusals(agreed, "blood")).toEqual([])
+  expect(planRefusals(agreed)).toEqual([])
   // Согласие — не сценарий.
   expect(agreed.digest).toBe(folder.digest)
-  const plan = Result.getOrThrow(compileExecutionSpec(agreed, { ...at, engine: "blood" })).plan
+  const plan = Result.getOrThrow(compileExecutionSpec(agreed, { ...at })).plan
   expect(plan.preview).toEqual([ID])
   expect(plan.requires).toEqual(["cli.preview-features", ID])
 })

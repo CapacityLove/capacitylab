@@ -1,8 +1,8 @@
 #!/bin/bash
-# От LOAD/ до сводки на движке Blood, локально: scripts/blood-run.sh LOAD/ ./loadgen [флаги запуска]
-# Сверяет списки возможностей, проверяет и компилирует сценарий под Blood, запускает и печатает сводку (без гистограмм).
+# От LOAD/ до сводки на своей сборке движка: scripts/blood-run.sh LOAD/ ./loadgen [флаги запуска]
+# Сверяет списки возможностей, проверяет и компилирует сценарий, запускает и печатает сводку (без гистограмм).
 # Без --target цель — свой стенд: на любой запрос 200 и JSON, в конце — счёт запросов по путям. Без расписания — --smoke.
-# OUT=папка сохраняет summary.json. Код возврата — код прогона. Сам план: bun cli/cli.ts compile LOAD/ --engine blood --target …
+# OUT=папка сохраняет summary.json. Код возврата — код прогона. Сам план: bun cli/cli.ts compile LOAD/ --target …
 #   scripts/blood-run.sh LOAD ../blood-loadgen/loadgen
 #   scripts/blood-run.sh LOAD ../blood-loadgen/loadgen --target http://127.0.0.1:18080 --rps 50 --duration 10s
 set -eu
@@ -35,7 +35,7 @@ esac
 [ "${*: -1}" != --target= ] || set -- "${@:1:$#-1}"
 case " $* " in *" --rps"*|*" --stages"*|*" --profile"*|*" --search"*|*" --users"*|*" --duration"*|*" --smoke"*) ;; *) set -- "$@" --smoke ;; esac
 
-bun "$root/cli/cli.ts" check "$load" --engine blood
+bun "$root/cli/cli.ts" check "$load"
 code=0; CAPACITYLAB_ENGINE_BIN=$engine bun "$root/cli/enterprise-cli.ts" run "$load" "$@" --summary "$out/summary.json" || code=$?
 [ -z "$stand" ] || { kill "$stand"; wait "$stand" || true; stand=; }
 [ ! -s "$out/summary.json" ] || bun -e '

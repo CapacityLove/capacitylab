@@ -5,24 +5,12 @@ import { admitPlan, machineQuote } from "../shared/admission"
 import { LoadPlan } from "../shared/load-plan"
 import { USER_OPTIONS } from "../shared/program/user-care"
 import { limitHostOf, loadedHostsOf } from "../src/target-limits"
-import { keyEngines, runs, targetLimits } from "../src/db"
-import {
-  balanceOf,
-  call,
-  db,
-  fakeLauncher,
-  mainAccessKeyId,
-  OPERATOR,
-  runRow,
-  spec,
-  wireBodyOf,
-  type Fake,
-} from "./helpers"
+import { runs, targetLimits } from "../src/db"
+import { balanceOf, call, db, fakeLauncher, OPERATOR, runRow, spec, wireBodyOf, type Fake } from "./helpers"
 
 // Прогон на нескольких машинах одного региона: в настройках сервиса MAX_REQUEST_RATE
-// 3000 и BLOOD_IMAGE пуст, возможность выключена.
-const BLOOD = "registry.fly.io/capacitylab-gen:blood-0.4.0"
-const envWith = (more: Record<string, string>) => ({ ...env, BLOOD_IMAGE: BLOOD, ...more }) as unknown as typeof env
+// 3000, возможность выключена.
+const envWith = (more: Record<string, string>) => ({ ...env, ...more }) as unknown as typeof env
 const OFF = envWith({})
 const ON = envWith({ MAX_REQUEST_RATE: "45000" })
 const HOST = "shop.example.com"
@@ -47,7 +35,7 @@ const start = (fake: Fake, key: string, body: unknown, on = ON) =>
     env: on,
   })
 
-const bloodKey = async (fake: Fake, more: Record<string, unknown> = {}) => {
+const loadKey = async (fake: Fake, more: Record<string, unknown> = {}) => {
   const issued = await call(fake, "POST", "/admin/keys", {
     token: OPERATOR,
     env: ON,
@@ -62,13 +50,6 @@ const bloodKey = async (fake: Fake, more: Record<string, unknown> = {}) => {
     },
   })
   expect(issued.status, JSON.stringify(issued.body)).toBeLessThan(300)
-  const id = await mainAccessKeyId(issued.body.key_id)
-  const set = await call(fake, "POST", `/admin/access-keys/${id}/engine`, {
-    token: OPERATOR,
-    body: { engine: "blood" },
-    env: ON,
-  })
-  expect(set.status).toBe(200)
   // Владелец публикует строку каждого ключа в одном файле.
   fake.state.web.files.set(
     PROOF_URL,
@@ -91,13 +72,12 @@ const planOf = (rps: number, change: (plan: any) => void = () => {}): LoadPlan =
   change(plan)
   return plan
 }
-const admitted = (plan: LoadPlan, options: Parameters<typeof admitPlan>[1] = { engine: "blood" }) =>
+const admitted = (plan: LoadPlan, options: Parameters<typeof admitPlan>[1] = {}) =>
   admitPlan(Schema.decodeUnknownSync(LoadPlan)(plan), options)
 const codeOf = (result: ReturnType<typeof admitPlan>) =>
   Result.isFailure(result) ? result.failure.code : (result.success.machines?.count ?? 1)
 
 afterEach(async () => {
-  await db.delete(keyEngines)
   await db.delete(targetLimits)
   await db.update(runs).set({ status: "done" })
 })
@@ -105,7 +85,7 @@ afterEach(async () => {
 describe("размер машины", () => {
   it("названный больше нужного — берётся и платится, меньше — отказ до списания, и у региона тоже", async () => {
     const fake = fakeLauncher()
-    const { id, key } = await bloodKey(fake)
+    const { id, key } = await loadKey(fake)
     const before = await balanceOf(id)
     for (const body of [
       load(1000, { machine_size: 1 }),
@@ -125,13 +105,11 @@ describe("размер машины", () => {
 })
 
 describe("сколько машин нужно", () => {
-  it("наименьшее число, которому нагрузка по силам; Go остаётся на одной", () => {
+  it("наименьшее число, которому нагрузка по силам", () => {
     expect([1000, 3000, 5628, 5629, 15_000, 45_000].map((rps) => codeOf(admitted(planOf(rps))))).toEqual([
       1, 1, 1, 2, 3, 8,
     ])
-    expect(codeOf(admitted(planOf(3000), {}))).toBe(1)
-    expect(codeOf(admitted(planOf(3001), {}))).toBe("engine_rate_over_limit")
-    expect(codeOf(admitted(planOf(100), { machines: 2 }))).toBe("machines_unsupported")
+    expect(codeOf(admitted(planOf(100), { machines: 2 }))).toBe(2)
   })
 
   it("больше восьми не бывает: отказ называет частоту, которая помещается", () => {
@@ -148,18 +126,18 @@ describe("сколько машин нужно", () => {
     const crowd = planOf(100_000, (plan) => {
       plan.workflows = [1, 2, 3, 4].map((n) => ({ ...plan.workflows[0], id: `w${n}` }))
     })
-    const messageOf = (options: Parameters<typeof admitPlan>[1]) => {
+    const messageOf = (options: Parameters<typeof admitPlan>[1] = {}) => {
       const result = admitted(crowd, options)
       return Result.isFailure(result) ? result.failure.message : ""
     }
-    expect(codeOf(admitted(planOf(60_000), { engine: "blood", maxMachines: 50 }))).toBe(11)
-    expect(messageOf({ engine: "blood" })).toContain("this key allows 8 in one run")
-    expect(messageOf({ engine: "blood" })).toContain('capacitylab-load feedback "raise max_machines to N: why"')
-    expect(messageOf({ engine: "blood", maxMachines: 50 })).toContain("one run takes at most 50")
-    expect(messageOf({ engine: "blood", maxMachines: 50 })).not.toContain("feedback")
+    expect(codeOf(admitted(planOf(60_000), { maxMachines: 50 }))).toBe(11)
+    expect(messageOf()).toContain("this key allows 8 in one run")
+    expect(messageOf()).toContain('capacitylab-load feedback "raise max_machines to N: why"')
+    expect(messageOf({ maxMachines: 50 })).toContain("one run takes at most 50")
+    expect(messageOf({ maxMachines: 50 })).not.toContain("feedback")
     // Названное число тоже не выше предела ключа.
-    expect(codeOf(admitted(planOf(100), { engine: "blood", machines: 9 }))).toBe("machines_over_limit")
-    expect(codeOf(admitted(planOf(100), { engine: "blood", machines: 9, maxMachines: 9 }))).toBe(9)
+    expect(codeOf(admitted(planOf(100), { machines: 9 }))).toBe("machines_over_limit")
+    expect(codeOf(admitted(planOf(100), { machines: 9, maxMachines: 9 }))).toBe(9)
   })
 
   it("память пользователей делится между машинами, таблицы — нет: отказ называет таблицы, а не частоту", () => {
@@ -176,12 +154,12 @@ describe("сколько машин нужно", () => {
     // Больше, чем пускает схема: отказ памяти стоит и сам по себе.
     const plan = Schema.decodeUnknownSync(LoadPlan)(planOf(100))
     const tables = { ...plan, dataFiles: { t: { ...table, columns: ["id"] } } } as unknown as LoadPlan
-    expect(codeOf(admitPlan(tables, { engine: "blood" }))).toBe("data_over_limit")
+    expect(codeOf(admitPlan(tables))).toBe("data_over_limit")
   })
 
   it("просят больше — цена растёт; просят меньше нужного — отказ с нужным числом", () => {
     const quoteOf = (rps: number, machines?: number) => {
-      const result = admitted(planOf(rps), { engine: "blood", machines })
+      const result = admitted(planOf(rps), { machines })
       return Result.isFailure(result) ? result.failure : machineQuote(result.success)
     }
     expect(quoteOf(1000)).toMatchObject({ machines: 1, cpus: 2, price: 2 })
@@ -193,7 +171,7 @@ describe("сколько машин нужно", () => {
   it("закрытая модель, одна итерация, регионы и статический адрес — на одной машине", () => {
     const closed = (wireBodyOf(spec({ closed: { users: 10, maxRateMilli: 5000 } })) as Body).spec as unknown as LoadPlan
     const smoke = (wireBodyOf(spec({ smoke: true })) as Body).spec as unknown as LoadPlan
-    const two = { engine: "blood", machines: 2 } as const
+    const two = { machines: 2 } as const
     expect(codeOf(admitted(closed, two))).toBe("machines_unsupported")
     expect(codeOf(admitted(smoke, two))).toBe("machines_unsupported")
     const first = planOf(100)
@@ -201,14 +179,14 @@ describe("сколько машин нужно", () => {
     const chained = { ...first, workflows: [...first.workflows, next] } as LoadPlan
     expect(codeOf(admitted(chained, two))).toBe("machines_unsupported")
     expect(codeOf(admitted(planOf(100), { ...two, staticEgress: true }))).toBe("machines_unsupported")
-    expect(codeOf(admitted(planOf(6000), { engine: "blood", regions: true }))).toBe("engine_rate_over_limit")
+    expect(codeOf(admitted(planOf(6000), { regions: true }))).toBe("engine_rate_over_limit")
   })
 })
 
 describe("выключатель MAX_REQUEST_RATE", () => {
   it("3000: выше прогон не идёт, а малый прогон ничего нового не требует", async () => {
     const fake = fakeLauncher()
-    const { key } = await bloodKey(fake)
+    const { key } = await loadKey(fake)
     const over = await start(fake, key, load(3001), OFF)
     expect([over.status, over.body.error.code]).toEqual([422, "engine_rate_over_limit"])
     const it2000 = await start(fake, key, load(2000), OFF)
@@ -222,7 +200,7 @@ describe("выключатель MAX_REQUEST_RATE", () => {
 
   it("машин можно попросить и без него: четыре равные части одного региона", async () => {
     const fake = fakeLauncher()
-    const { key } = await bloodKey(fake)
+    const { key } = await loadKey(fake)
     const unsaid = await start(fake, key, load(1000, { machines: 4 }), OFF)
     expect([unsaid.status, unsaid.body.error.code]).toEqual([422, "consent_required"])
     expect(unsaid.body.error).toMatchObject({ machines: 4, price: 4 })
@@ -236,7 +214,7 @@ describe("выключатель MAX_REQUEST_RATE", () => {
 describe("предохранители: отказ без машины и без списания", () => {
   const refusal = async (body: unknown, prepare: (fake: Fake, id: string) => Promise<unknown> = async () => {}) => {
     const fake = fakeLauncher()
-    const { id, key } = await bloodKey(fake)
+    const { id, key } = await loadKey(fake)
     await prepare(fake, id)
     const run = await start(fake, key, body)
     expect(fake.state.started).toEqual([])
@@ -299,7 +277,7 @@ describe("предохранители: отказ без машины и без
 
   it("ключу подняли max_machines: прогон идёт на двенадцати машинах", async () => {
     const fake = fakeLauncher()
-    const { id, key } = await bloodKey(fake)
+    const { id, key } = await loadKey(fake)
     await agree(fake, id, 100_000)
     const body = load(60_000, { machines: 12, max_price_credits: 1000 })
     const env = envWith({ MAX_REQUEST_RATE: "100000" })
@@ -324,7 +302,7 @@ describe("предохранители: отказ без машины и без
 describe("прогон выше обычного потолка", () => {
   it("45 000 запросов/с: восемь машин, цена — как в предпросмотре и у check без сети", async () => {
     const fake = fakeLauncher()
-    const { id, key } = await bloodKey(fake)
+    const { id, key } = await loadKey(fake)
     expect((await agree(fake, id, 45_000)).status).toBe(200)
     const body = load(45_000)
     const preview = await call(fake, "POST", "/plans/preview", { token: key, body, env: ON })
@@ -350,7 +328,7 @@ describe("прогон выше обычного потолка", () => {
 
   it("предел хоста делят прогоны всех ключей: из двух одновременных по 25 000 проходит один", async () => {
     const fake = fakeLauncher()
-    const [one, two] = [await bloodKey(fake), await bloodKey(fake)]
+    const [one, two] = [await loadKey(fake), await loadKey(fake)]
     await agree(fake, one.id, 45_000)
     await agree(fake, two.id, 45_000)
     const body = load(25_000, { max_price_credits: 1000, allow_overlap: true })
@@ -365,7 +343,7 @@ describe("прогон выше обычного потолка", () => {
 
   it("оператор останавливает всё на хосте одной командой", async () => {
     const fake = fakeLauncher()
-    const [one, two] = [await bloodKey(fake), await bloodKey(fake)]
+    const [one, two] = [await loadKey(fake), await loadKey(fake)]
     const ids = await Promise.all(
       [one, two].map(async ({ key }) => (await start(fake, key, load(100))).body.id as string),
     )
@@ -380,7 +358,7 @@ describe("прогон выше обычного потолка", () => {
 
   it("срок предела — до 90 дней; предел убирается", async () => {
     const fake = fakeLauncher()
-    const { id, key } = await bloodKey(fake)
+    const { id, key } = await loadKey(fake)
     expect((await agree(fake, id, 45_000, 91)).status).toBe(400)
     expect((await agree(fake, id, 45_000, -1)).status).toBe(400)
     await agree(fake, id, 45_000)
@@ -397,7 +375,7 @@ describe("прогон выше обычного потолка", () => {
 
   it("расписание отказывает сразу, а не ночью", async () => {
     const fake = fakeLauncher()
-    const { id, key } = await bloodKey(fake)
+    const { id, key } = await loadKey(fake)
     const at = { start_at: new Date(Date.now() + 120_000).toISOString() }
     expect((await start(fake, key, load(15_000, at))).body.error.code).toBe("target_limit_exceeded")
     await agree(fake, id, 45_000)

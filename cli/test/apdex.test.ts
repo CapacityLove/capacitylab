@@ -19,10 +19,7 @@ import { readSavedRun, summaryFileOf } from "../saved-run.js"
 import { compileExecutionSpec } from "../spec.js"
 
 const sample = JSON.parse(
-  readFileSync(
-    new URL("../../generator/engine/internal/summary/testdata/summary2-sample.json", import.meta.url).pathname,
-    "utf8",
-  ),
+  readFileSync(new URL("../../test/fixtures/engine/summary2-sample.json", import.meta.url).pathname, "utf8"),
 )
 const { stages: _stages, failures: _failures, measured: _measured, slo_stop: _stop, ...base } = sample
 const errors = histogramOf([[10_000, 10]], 7)

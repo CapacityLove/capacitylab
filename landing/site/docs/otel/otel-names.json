@@ -16,7 +16,7 @@
         "capacitylab.step",
         "capacitylab.stage"
       ],
-      "what": "requests, from sending to the last byte; `error.type` is the summary's failure reason: a status, `check`, `timeout`, `no_response`; the Blood engine puts the network code there instead of `timeout` and `no_response`: `connect_refused`, `dns_timeout`, `body_cut`, …; each point's exemplar is the slowest request of that second, with its trace id"
+      "what": "requests, from sending to the last byte; `error.type` is the summary's failure reason: a status, `check`, `timeout`, `no_response`, or the network code instead of the last two: `connect_refused`, `dns_timeout`, `body_cut`, …; each point's exemplar is the slowest request of that second, with its trace id"
     },
     {
       "name": "capacitylab.request.intended_duration",
@@ -40,7 +40,7 @@
         "capacitylab.group",
         "capacitylab.outcome"
       ],
-      "what": "one finished pass of a group of steps (load-format.md, `group`), pauses included; `capacitylab.group` is the path, e.g. `checkout/pay`, `capacitylab.outcome` is `completed`, `failed`, `refused` or `cut`. The Blood engine only"
+      "what": "one finished pass of a group of steps (load-format.md, `group`), pauses included; `capacitylab.group` is the path, e.g. `checkout/pay`, `capacitylab.outcome` is `completed`, `failed`, `refused` or `cut`"
     },
     {
       "name": "capacitylab.group.response",

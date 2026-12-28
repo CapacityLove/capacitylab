@@ -25,46 +25,43 @@ function check(dir: string, ...args: string[]) {
   const ended = Bun.spawnSync(["bun", cli, "check", dir, ...args])
   return { code: ended.exitCode, out: ended.stdout.toString() + ended.stderr.toString() }
 }
-const run = (dir: string, args: string[], engine?: "blood") =>
-  cloudService(engine, ["bun", cli, "run", dir, "--target", "https://shop.example.com", "--detach", ...args])
+const run = (dir: string, args: string[]) =>
+  cloudService(["bun", cli, "run", dir, "--target", "https://shop.example.com", "--detach", ...args])
 
 test("check names the machines and the price without the network", () => {
   const dir = folder("PEAK", peak())
-  const blood = check(dir, "--engine", "blood")
+  const blood = check(dir)
   expect(blood.code, blood.out).toBe(0)
   expect(blood.out).toMatch(/peak: .*≈ \d+ credits on \d machines \(their capacity is an estimate\)/u)
   // Место для итераций и адреса: до платного прогона, и только когда машин несколько.
   expect(blood.out).toMatch(/at most 10000 iterations run at once over all the machines, so at [\d.]+ iterations\/s/u)
   expect(blood.out).toMatch(/the load comes from \d addresses at once and a WAF/u)
-  const one = check(folder("ONE", "  region: fra\n  runs:\n    peak: {rps: 20, duration: 1m}\n"), "--engine", "blood")
+  const one = check(folder("ONE", "  region: fra\n  runs:\n    peak: {rps: 20, duration: 1m}\n"))
   expect(one.code, one.out).toBe(0)
   expect(one.out).not.toContain("many_machines")
-  const go = check(dir)
-  expect(go.code).not.toBe(0)
-  expect(go.out).toContain("engine_rate_over_limit")
 })
 
 test("machines of the document, the profile and the flag; regions refuse them", async () => {
   const small = folder("SMALL", peak(", machines: 2"))
-  const refused = check(small, "--engine", "blood")
+  const refused = check(small)
   expect(refused.code).not.toBe(0)
   expect(refused.out).toContain("machine_too_small")
-  const wrong = check(folder("WRONG", peak(", machines: 51")), "--engine", "blood")
+  const wrong = check(folder("WRONG", peak(", machines: 51")))
   expect(wrong.out).toContain("a whole number from 1 to 50 (a key allows 8 unless raised)")
-  const both = check(folder("BOTH", peak("", "  regions: {fra: 50, iad: 50}\n  machines: 2\n")), "--engine", "blood")
+  const both = check(folder("BOTH", peak("", "  regions: {fra: 50, iad: 50}\n  machines: 2\n")))
   expect(both.out).toContain("machines does not go with regions")
 })
 
 test("without a terminal several machines need --max-price: exit 2 and nothing sent", async () => {
   const dir = folder("CI", peak())
-  const asked = await run(dir, ["--profile", "peak"], "blood")
+  const asked = await run(dir, ["--profile", "peak"])
   expect(asked.code, asked.err).toBe(2)
   expect(asked.err).toContain("There is no terminal to ask in")
   expect(asked.err).toMatch(/\d machines of 4 CPUs .*credits of 1200/u)
   expect(asked.err).toContain("Agreed limit of shop.example.com: 45000 requests/s until 2027-01-31")
   expect(asked.bodies).toEqual([])
   const price = /--max-price (\d+)/u.exec(asked.err)![1]!
-  const agreed = await run(dir, ["--profile", "peak", "--max-price", price], "blood")
+  const agreed = await run(dir, ["--profile", "peak", "--max-price", price])
   expect(agreed.code, agreed.err).toBe(0)
   expect(agreed.bodies[0]).toMatchObject({ max_price_credits: Number(price) })
   expect(agreed.bodies[0]!["machines"]).toBeUndefined()
@@ -82,17 +79,13 @@ test("--machine-size goes with the request; one too small is refused and nothing
   expect(small.bodies).toEqual([])
 })
 
-test("--machines goes with the request; a key on the default engine has one machine", async () => {
+test("--machines goes with the request", async () => {
   const dir = folder("ASKED", "  region: fra\n")
   const load = ["--rps", "20", "--duration", "30s", "--machines", "4"]
-  const sent = await run(dir, [...load, "--max-price", "4"], "blood")
+  const sent = await run(dir, [...load, "--max-price", "4"])
   expect(sent.code, sent.err).toBe(0)
   expect(sent.bodies[0]).toMatchObject({ machines: 4, max_price_credits: 4 })
-  const go = await run(dir, load)
-  expect(go.code).toBe(2)
-  expect(go.err).toContain("machines_unsupported")
-  expect(go.bodies).toEqual([])
-  const regions = await run(dir, [...load, "--regions", "fra:50,iad:50"], "blood")
+  const regions = await run(dir, [...load, "--regions", "fra:50,iad:50"])
   expect(regions.code).toBe(2)
   expect(regions.err).toContain("machines does not go with regions")
 })

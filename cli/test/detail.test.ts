@@ -48,7 +48,7 @@ describe("the file of details", () => {
       writeFileSync(path, readFileSync(path, "utf8").replace("  runs:", `${block}  runs:`), "utf8")
       return Result.getOrThrow(readLoadFolder(dir))
     }
-    const target = { target: "https://staging.example.com", engine: "blood" as const }
+    const target = { target: "https://staging.example.com" }
     const asked = folder("  detail: true\n")
     const { plan } = Result.getOrThrow(compileExecutionSpec(asked, target))
     expect([plan.detail, plan.requires?.includes("report.summary-detail-file")]).toEqual([true, true])

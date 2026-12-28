@@ -1,14 +1,8 @@
 // Таблица учётных записей: строки идут рядом с секретами и стираются с заданием.
-import { afterEach, beforeEach, expect, it } from "@effect/vitest"
+import { expect, it } from "@effect/vitest"
 import { eq } from "drizzle-orm"
-import { ENGINES } from "../shared/requirements"
 import { runs } from "../src/db"
 import { call, db, fakeLauncher, issueKey, planOfFixture, spec, startRun } from "./helpers"
-
-// Облачный движок пока без этой возможности: здесь она включена, чтобы проверить путь строк через сервис.
-const cloud = ENGINES.go.capabilities as string[]
-beforeEach(() => void cloud.push("auth.secret-table"))
-afterEach(() => void cloud.splice(0))
 
 const ROWS = [
   ["ann", "canary-password-1"],
@@ -56,13 +50,4 @@ it("нет строк, чужая таблица и не та ширина — �
     expect(JSON.stringify(refused.body)).toContain(why.replaceAll('"', '\\"'))
     expect(JSON.stringify(refused.body)).not.toContain("canary")
   }
-})
-
-it("сегодняшнее облако отказывает до списания", async () => {
-  cloud.splice(0)
-  const fake = fakeLauncher()
-  const { key } = await issueKey(fake)
-  const refused = await startRun(fake, key, "cloud", body({ accounts: ROWS }))
-  expect([refused.status, refused.body.error.code]).toEqual([422, "unsupported_capability"])
-  expect(JSON.stringify(refused.body)).not.toContain("canary")
 })

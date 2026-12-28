@@ -73,22 +73,19 @@ const refusal = (dir: string, given: Given = {}) => {
   const result = read(dir, given)
   return Result.isFailure(result) ? result.failure : "accepted"
 }
-const plan = (dir: string, given: Given = {}, engine: "blood" | "go" = "blood") =>
+const plan = (dir: string, given: Given = {}) =>
   Result.getOrThrow(
-    compileExecutionSpec(parsed(dir, given), { target: "https://shop.example.com", durationSeconds: 10, engine }),
+    compileExecutionSpec(parsed(dir, given), { target: "https://shop.example.com", durationSeconds: 10 }),
   ).plan
 
-test("значения доходят до расписания, заголовка и таблицы; план показывает их движку Blood", () => {
+test("значения доходят до расписания, заголовка и таблицы; план показывает их", () => {
   const big = plan(folder(), { var: ["tenant=big", "rate=80"] })
   expect(big.workflows[0]!.phases[0]!.rateMilli).toBe(80_000)
   expect(big.data!["buyers"]).toHaveLength(2)
   expect(JSON.stringify(big)).toContain("t-big")
   expect(big.variables).toEqual({ tenant: "big", rate: "80" })
   expect(big.requires).toEqual(["cli.params"])
-  const go = plan(folder(), {}, "go")
-  expect(go).not.toHaveProperty("variables")
-  expect(go).not.toHaveProperty("requires")
-  expect(go.workflows[0]!.phases[0]!.rateMilli).toBe(20_000)
+  expect(plan(folder()).workflows[0]!.phases[0]!.rateMilli).toBe(20_000)
 })
 
 test("старшинство источников", () => {

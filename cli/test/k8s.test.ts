@@ -18,8 +18,7 @@ import { parseAllDocuments } from "yaml"
 import { initLoadFolder } from "../init.js"
 
 const entry = new URL("../enterprise-cli.ts", import.meta.url).pathname
-const sample = new URL("../../generator/engine/internal/summary/testdata/summary2-sample.json", import.meta.url)
-  .pathname
+const sample = new URL("../../test/fixtures/engine/summary2-sample.json", import.meta.url).pathname
 const VALUE = "s3cr3t-value"
 let dir = ""
 
@@ -299,14 +298,14 @@ describe("k8s-result", () => {
     expect(cli(["k8s-result", "../x"]).code).toBe(2)
   }, 60_000)
 
-  it("the engine in Go: a refusal that names the reason, not a list of its commands", () => {
+  it("an old engine: a refusal that names the reason, not a list of its commands", () => {
     for (const name of ["gone", "ended"]) rmSync(join(dir, name), { force: true })
     writeFileSync(join(dir, "nolog"), "")
     script(
-      "go-engine",
+      "old-engine",
       `echo "usage: capacitylab-engine run [--plan FILE --summary FILE] | version | check" >&2; exit 2`,
     )
-    const env = { CAPACITYLAB_ENGINE_BIN: join(dir, "go-engine") }
+    const env = { CAPACITYLAB_ENGINE_BIN: join(dir, "old-engine") }
     const printed = cli(
       [
         "k8s",
@@ -324,11 +323,11 @@ describe("k8s-result", () => {
       ],
       { env },
     )
-    const taken = cli(["k8s-result", "0123456789", "--summary", "go.json"], { env })
+    const taken = cli(["k8s-result", "0123456789", "--summary", "old.json"], { env })
     for (const out of [printed, taken]) {
       expect(out.code).not.toBe(0)
       expect(out.stdout).toBe("")
-      expect(out.stderr).toContain("only the engine in Blood")
+      expect(out.stderr).toContain("is too old to split a run")
       expect(out.stderr).not.toContain("usage:")
     }
   }, 60_000)

@@ -618,8 +618,7 @@ export const CAPABILITIES = {
     level: "changed",
     code: "basic_pair_secret",
     reason: "the login and the password are kept as one secret",
-    action:
-      "the secret is the base64 of `login:password`; the new engine also takes them apart: `auth` (load-format 4.3)",
+    action: "the secret is the base64 of `login:password`; the engine also takes them apart: `auth` (load-format 4.3)",
   },
   auth_digest: {
     at: "step",

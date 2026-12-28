@@ -1,7 +1,6 @@
-// Случаи корпуса движка (generator/engine/testdata/golden/workflows.json): папка LOAD/, одна итерация
-// и ответы цели по порядку запросов. Ожидаемое (запросы, исходы шагов и итерации) не пишется руками:
-// его выдаёт движок (`bun run engine-corpus`, второй шаг — go test -update), человек проверяет его в
-// диффе PR. Случаи без случайных входов (uuid, random, date, pick, row random).
+// Случаи корпуса движка (test/fixtures/engine/workflows.json): папка LOAD/, одна итерация
+// и ответы цели по порядку запросов. Ожидаемое (запросы, исходы шагов и итерации) выдал движок, проверил человек.
+// Случаи без случайных входов (uuid, random, date, pick, row random).
 
 export type CorpusResponse = Readonly<{
   status: number

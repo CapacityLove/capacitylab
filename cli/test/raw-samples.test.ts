@@ -21,7 +21,7 @@ const folderWith = (block: string) => {
   writeFileSync(path, readFileSync(path, "utf8").replace("  runs:", `${block}  runs:`), "utf8")
   return readLoadFolder(dir)
 }
-const target = { target: "https://staging.example.com", engine: "blood" as const }
+const target = { target: "https://staging.example.com" }
 const none = {
   samples: undefined,
   samplesOnly: undefined,

@@ -121,7 +121,7 @@ capacitylab-load version
 | `--rps N --duration D` | constant rate: N iterations/s in total, split by the `mix` weights; an iteration is one pass of one workflow and may send several requests |
 | `--stages R:D,...`, `--start-rps N` | each stage ramps linearly from the previous target to `R` over `D`; repeat a target to hold it |
 | `--adaptive-hold` | each hold ends once its verdict is clear (fail at once, stable pass after 20 s), durations are upper bounds and unused minutes are refunded; https://capacitylab.dev/docs/find-capacity.md#holds-as-long-as-needed---adaptive-hold |
-| `--search FROM..TO`, `--slo "..."` | the generator finds the limit itself: doubles from FROM, then halves the gap to `--precision` (10 %), each stage judged against the SLO (`--slo "p95<800ms,errors<1%"`, else `x-capacitylab-load.slo`) for `--hold 20s..120s`; priced for its upper bound, unused minutes refunded; one region, new engine; https://capacitylab.dev/docs/find-capacity.md#let-the-engine-find-the-limit---search |
+| `--search FROM..TO`, `--slo "..."` | the generator finds the limit itself: doubles from FROM, then halves the gap to `--precision` (10 %), each stage judged against the SLO (`--slo "p95<800ms,errors<1%"`, else `x-capacitylab-load.slo`) for `--hold 20s..120s`; priced for its upper bound, unused minutes refunded; one region; https://capacitylab.dev/docs/find-capacity.md#let-the-engine-find-the-limit---search |
 | `--max-vus N` | iterations in flight at once (default per workflow: rate × (its pauses and session holds + 4 s), at least 10; an explicit value is at most 10,000 and applies to sessions too); raise it when a result shows `unsent_slot > 0` while latency stayed flat |
 | `--users N`, `--max-rate N`, `--ramp-up D` | closed model only (a fixed population such as operators of an internal system): N users, a rate ceiling, a linear start; https://capacitylab.dev/docs/load-format.md#73-closed-model-a-fixed-population |
 | `--stop-when "..."` | stop on an SLO breach for this run (`none` disables); the document's `x-capacitylab-load.stop` can scope conditions to workflows or operations |
@@ -140,7 +140,7 @@ capacitylab-load version
 | `--target name=origin` | one per host for a scenario with several hosts |
 | `--secrets-file F` | secret values as `NAME=value` lines |
 | `--secret-source S` | secret values from `env`, `stdin`, `file:F`, `'cmd: op read op://load/{name}/value'`, `'url: https://…{name}'` or a named vault of your settings; repeatable, the first that has a value wins; `check --secrets` shows where each comes from |
-| `--otel` | export the run live to your user's OTLP receiver from `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_HEADERS` (header values travel as secrets); or `x-capacitylab-load.telemetry`; new engine; https://capacitylab.dev/docs/otel.md |
+| `--otel` | export the run live to your user's OTLP receiver from `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_HEADERS` (header values travel as secrets); or `x-capacitylab-load.telemetry`; https://capacitylab.dev/docs/otel.md |
 
 An unknown flag, a typo or a file flag (`--secrets-file`, `--ca-cert`, `--client-cert`, `--client-key`) naming a file that does not exist stops the CLI with exit 2 before any request; `--name=value` is the same as `--name value`.
 

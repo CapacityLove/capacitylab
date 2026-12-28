@@ -17,5 +17,5 @@ secrets() { [ -f "$1" ] || return 0; set -a; . "$1"; set +a; for s in $(grep -oE
 # blood ПАПКА ПОРТ ЖУРНАЛ [флаги] — прогон по стенду магазина; вывод в $W/out
 blood() { local load=$1 port=$2 log=$3 r; shift 3; start "${STAND:-shop}" "$port" "$log"; (secrets "$W/env" "${FILL:-x}"; scripts/blood-run.sh "$load" "$ENGINE" $(targets "$load" "http://127.0.0.1:$port") "$@") > "$W/out" 2>&1; r=$?; stop; [ $r = 0 ] || { tail -5 "$W/out"; fail "прогон: код $r"; }; }
 # load ИСХОДНИК [флаги] — импорт в $W/LOAD, секреты в $W/env, check
-load() { rm -rf "$W/LOAD" "$W/env"; cli import "$@" --out "$W/LOAD" --secrets-out "$W/env" > "$W/imp" 2>&1 || { cat "$W/imp"; fail "импорт"; }; [ -z "${V:-}" ] || cat "$W/imp"; cli check "$W/LOAD" --engine blood > "$W/check" 2>&1 || { cat "$W/check"; fail "check"; }; }
+load() { rm -rf "$W/LOAD" "$W/env"; cli import "$@" --out "$W/LOAD" --secrets-out "$W/env" > "$W/imp" 2>&1 || { cat "$W/imp"; fail "импорт"; }; [ -z "${V:-}" ] || cat "$W/imp"; cli check "$W/LOAD" > "$W/check" 2>&1 || { cat "$W/check"; fail "check"; }; }
 compare() { bun "$KIT/compare.ts" "$@" || bad=1; }

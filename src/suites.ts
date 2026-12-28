@@ -21,7 +21,6 @@ import {
   type ScheduledRunRow,
 } from "./db"
 import type { ModelPort } from "./credits"
-import { engineOf } from "./engine-choice"
 import type { Launcher } from "./fly"
 import { HttpError, sha256Hex } from "./http"
 import { requireEverAffordable } from "./key-limits"
@@ -92,11 +91,10 @@ async function checkRun(
     throw new HttpError(400, "suite_unsupported", "A run of a suite takes no start time and no program.")
   await requireExpectedPlan(request)
   const shares = planRegions(request, env, key)
-  const engine = engineOf(env, key, shares)
-  const { unlistedOrigins, ...analyzed } = admit(request, key, hard, engine)
-  const { machines, price } = machinesOf(env, analyzed, shares, request.spec, engine)
+  const { unlistedOrigins, ...analyzed } = admit(request, key, hard)
+  const { machines, price } = machinesOf(env, analyzed, shares, request.spec)
   requireMaxPrice(request, price)
-  await requireHighRateAllowed(db, request, key, engine, { analyzed, machines, price, startAt: now })
+  await requireHighRateAllowed(db, request, key, { analyzed, machines, price, startAt: now })
   requireEverAffordable(key.keyLimits, price, now)
   const windowMs = runWindowMs(analyzed)
   if ((await windowStart(db, key.id, analyzed.targetOrigins, windowMs, now)).kind === "never")

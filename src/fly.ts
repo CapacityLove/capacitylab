@@ -90,7 +90,7 @@ export interface Launcher {
 type FlyEnv = Record<"FLY_API_BASE" | "FLY_APP" | "FLY_IMAGE" | "FLY_API_TOKEN", string> & {
   readonly FLY_WARM_POOL?: string
   readonly FLY_STATIC_APP?: string
-  /** Для сотрудников, `1`: движок Blood пишет в лог машины, на что ушло время его потоков. */
+  /** Для сотрудников, `1`: движок пишет в лог машины, на что ушло время его потоков. */
   readonly ENGINE_PROFILE_SELF?: string
   readonly FLY_STATIC_API_TOKEN?: string
 }

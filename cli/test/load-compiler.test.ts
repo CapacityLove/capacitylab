@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Result } from "effect"
-import { ENGINES, capabilityRefusal, requirementsOf } from "../../shared/requirements.js"
+import { capabilityRefusal, requirementsOf } from "../../shared/requirements.js"
 import { workloadDataInputIssues } from "../contracts/workload-data.js"
 import { formatLoadFolderRefusal, readLoadFolder } from "../folder.js"
 import { initLoadFolder } from "../init.js"
@@ -303,7 +303,9 @@ describe("LOAD folder parsing and execution-spec compilation", () => {
       compileExecutionSpec(Result.getOrThrow(folder(() => {})), { target: "https://shop.example.com", smoke: true }),
     )
     expect([...requirementsOf(plan)]).toEqual([["http.multipart-files", ["create"]]])
-    expect(capabilityRefusal(plan, ENGINES.go)?.message).toContain("http.multipart-files (step create)")
+    expect(capabilityRefusal(plan, { name: "An older engine", capabilities: [] })?.message).toContain(
+      "http.multipart-files (step create)",
+    )
 
     const row = folder((dir) => writeFileSync(join(dir, "data/items.csv"), "sku,photo\na,sample\nb,missing\n"))
     expect(Result.isFailure(row) && formatLoadFolderRefusal(row.failure)).toContain(

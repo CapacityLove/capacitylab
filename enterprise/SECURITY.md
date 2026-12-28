@@ -35,7 +35,7 @@ This container image (`capacitylab-load-enterprise`) runs load tests entirely in
 
 ## 2. Container & Secret Isolation
 
-- **Non-root runtime:** Runs as `USER 1000:1000` on minimal `alpine:3.22` (`ca-certificates` + compiled runner binary + the CapacityLab engine, a static Go binary). No shell scripts or root elevation required.
+- **Non-root runtime:** Runs as `USER 1000:1000` on minimal `alpine:3.22` (`ca-certificates` + compiled runner binary + the CapacityLab engine, a static binary). No shell scripts or root elevation required.
 - **Secret handling:** Scenario secrets from `--secrets-file` are written only to a private temp file (`mode 0600`) inside a per-run temp directory (`mode 0700`), read once by the engine via `--secrets <file>`, never passed on `argv` or in environment variables, never printed, and deleted unconditionally in `finally`.
 - **Clean engine environment:** the engine is spawned with a minimal environment (`PATH`, `HOME`, `TMPDIR`) so unrelated CI runner secrets never reach it. TLS settings are passed as flags (`--ca-cert`, `--client-cert`, `--client-key`).
 - **No telemetry to CapacityLab:** the engine opens connections only to the targets of the plan and, when you ask for it, to your own OTLP receiver (see Live Metrics). OTLP header values (`OTEL_EXPORTER_OTLP_HEADERS` or `telemetry.otlp.headers` secrets) travel in the same 0600 secrets file, never in the plan, argv or the engine's environment.
@@ -101,8 +101,7 @@ docker run --rm --network=host \
 ### Several Pods of Your Cluster
 
 `k8s` prints the objects of a run split between pods; your own `kubectl` applies them, this command never talks to the
-cluster. It needs the Blood engine on this machine (`CAPACITYLAB_ENGINE_BIN`) and its image in your registry. The engine
-inside this image is still the one in Go: with it `k8s` and `k8s-result` refuse and say so.
+cluster. It needs the engine on this machine (`CAPACITYLAB_ENGINE_BIN`; this image has it) and its image in your registry.
 
 ```bash
 capacitylab-load-enterprise k8s LOAD --target https://staging.internal.corp --rps 5000 --duration 10m \
@@ -154,7 +153,7 @@ capacitylab-load-enterprise run /work/LOAD \
 
 ## 4. Licensing, SBOM & Vulnerability Scanning
 
-- **CapacityLab runner & engine:** Commercial components shipped by CapacityLab. The engine's third-party Go modules are `github.com/gorilla/websocket` (BSD-2-Clause) and the OpenTelemetry Go SDK with its OTLP/HTTP exporters and their dependencies (Apache-2.0, BSD-3-Clause, MIT: `google.golang.org/protobuf`, `google.golang.org/grpc`, `google.golang.org/genproto`, `grpc-gateway/v2`, `golang.org/x/net`, `x/sys`, `x/text`, `go-logr`, `google/uuid`, `cenkalti/backoff`, `cespare/xxhash`), pinned in `go.sum` (`generator/engine/go.mod` lists them).
+- **CapacityLab runner & engine:** Shipped by CapacityLab. The engine is built from [CapacityLove/blood-loadgen](https://github.com/CapacityLove/blood-loadgen); its `NOTICE` lists the third-party code inside, and its release has an SPDX file.
 - **No AGPL components:** the image carries only the CapacityLab runner and engine.
 - **Reproducible SBOM & CVE check (at image release):**
 

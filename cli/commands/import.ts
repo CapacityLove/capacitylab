@@ -339,9 +339,8 @@ export const importCommand = Command.make(
       )
       return yield* endWith({ reason: "usage" })
     }
-    const engine = checked.cloud === undefined ? "" : " --engine blood"
-    say(`check: OK → capacitylab-load check ${basename(out) === out ? `./${out}` : out}${engine}`)
-    if (checked.cloud !== undefined) say(`  runs only locally on the new engine: ${checked.cloud}`)
+    say(`check: OK → capacitylab-load check ${basename(out) === out ? `./${out}` : out}`)
+    if (checked.cloud !== undefined) say(`  runs only locally (capacitylab-load local run): ${checked.cloud}`)
     if (options.report !== undefined && resolve(options.report) === followed && report.items.length > 0)
       say(`what is left to decide → capacitylab-load import-status ${out}`)
     if (options.strict && report.totals.lost > 0) {

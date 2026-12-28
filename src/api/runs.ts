@@ -19,7 +19,6 @@ import { serverMetricsOf } from "../server-metrics"
 import { addMark, marksOf, patchRun, removeMark } from "../run-notes"
 import { deleteRun } from "../run-delete"
 import { HttpError } from "../http"
-import { engineOf } from "../engine-choice"
 import { admit, hardLimitsOf, machineSeconds, planRegions, raiseLimitHint, runLimitsOf } from "../rules"
 import { planExpiresAt, planModelKey, planModelOf, planRequestKey, requestStorable } from "../plans"
 import { RUN_LIMITS } from "../../shared/run-limits"
@@ -247,9 +246,8 @@ export const RunsLive = HttpApiBuilder.group(Api, "runs", (handlers) =>
           Object.entries(tables).map(([name, { columns }]) => [name, [columns.map(() => "preview")]]),
         )
         const shares = planRegions(wire, env, key)
-        const engine = engineOf(env, key, shares)
-        const analyzed = admit({ ...wire, secrets: placeholders, secret_data: rows }, key, hardLimitsOf(env), engine)
-        const { price, partPlans } = machinesOf(env, analyzed, shares, wire.spec, engine)
+        const analyzed = admit({ ...wire, secrets: placeholders, secret_data: rows }, key, hardLimitsOf(env))
+        const { price, partPlans } = machinesOf(env, analyzed, shares, wire.spec)
         const digest = wire.spec.loadPlanDigest
         const kept = requestStorable(wire)
         const model = planModelOf(wire.spec, price, now, kept)

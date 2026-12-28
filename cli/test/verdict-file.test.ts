@@ -200,7 +200,7 @@ test("a run without a result is not_run", () => {
 
 // The golden corpus: a row per printed condition, with the same outcome.
 const corpus = JSON.parse(
-  readFileSync(new URL("../../generator/engine/testdata/golden/stage-verdicts.json", import.meta.url), "utf8"),
+  readFileSync(new URL("../../test/fixtures/engine/stage-verdicts.json", import.meta.url), "utf8"),
 ) as { cases: ReadonlyArray<{ name: string; stage: SharedStageSummary; conditions?: SharedStopCondition[] }> }
 for (const c of corpus.cases)
   test(`the rows equal the printed verdict: ${c.name}`, () => {

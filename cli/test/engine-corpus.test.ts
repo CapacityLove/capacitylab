@@ -1,9 +1,7 @@
-// Общий корпус движка (openspec/changes/archive/2026-12-13-own-generator, «Общий корпус»): фикстуры в
-// generator/engine/testdata/golden/. Входы — план от настоящего компилятора LOAD/ и заготовленные ответы —
-// пишет этот файл, ожидаемое (expect, value/absent/error) — движок: go test -update. Человек проверяет
-// ожидаемое в диффе PR. bun test сверяет, что входы в файлах — те, что компилятор даёт сейчас, и что у
-// каждого случая есть ожидаемое; go test сверяет ожидаемое с движком. `bun run engine-corpus` пишет входы
-// и сразу ожидаемое; изменение ожидаемого объясните в PR.
+// Общий корпус движка: фикстуры в test/fixtures/engine/. Входы — план от настоящего компилятора LOAD/ и заготовленные
+// ответы — пишет этот файл, ожидаемое (expect, value/absent/error) проверил человек, и его же держит движок
+// (blood-loadgen). Тест сверяет, что входы в файлах — те, что компилятор даёт сейчас, и что у каждого случая есть
+// ожидаемое. `bun run engine-corpus` пишет входы заново и сохраняет ожидаемое; у нового случая его дописывают руками.
 import { expect, test } from "bun:test"
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -17,8 +15,8 @@ import { query } from "padvinder"
 import { jsonPathIssues, selectJson, type JsonSelector } from "../../shared/program/json-selection.js"
 import { corpusCases, type CorpusCase } from "./engine-corpus-cases.js"
 
-const GOLDEN = join(import.meta.dir, "../../generator/engine/testdata/golden")
-const CTS = join(import.meta.dir, "../../generator/engine/testdata/rfc9535-cts/cts.json")
+const GOLDEN = join(import.meta.dir, "../../test/fixtures/engine")
+const CTS = join(import.meta.dir, "../../test/fixtures/engine/rfc9535-cts/cts.json")
 const WRITE = process.env.ENGINE_CORPUS_WRITE === "1"
 const TARGET = "https://shop.example.com"
 const LOAD_RUN_ID = "corpus-run"
@@ -103,7 +101,7 @@ function workflowsCorpus() {
   }
   return {
     about:
-      "Одна итерация workflow плана load-plan/1 (run: workflow смеси, setup или teardown) против заготовленных ответов цели, по порядку запросов. iteration — номер итерации во всём прогоне (вход iteration), iterationInInstance — на этом генераторе (row sequential). Часы стоят на 1800000000000 ms и не идут, паузы занимают 0 ms: поэтому timeout структурных шагов равен всему бюджету, а у простых шагов timeout не задан (движок тогда ждёт 60 s). expect — что делает движок (go test -update): запросы (без traceparent, cookie отдельно от заголовков), учёт каждого запроса (failed с классом reason или refused; запросы setup и teardown в метрики нагрузки не идут), исход итерации, выходы setup и teardown. Секреты — по переменной окружения из inputSecretEnvironment. Вне корпуса: multipart (граница случайна) и случайные входы.",
+      "Одна итерация workflow плана load-plan/1 (run: workflow смеси, setup или teardown) против заготовленных ответов цели, по порядку запросов. iteration — номер итерации во всём прогоне (вход iteration), iterationInInstance — на этом генераторе (row sequential). Часы стоят на 1800000000000 ms и не идут, паузы занимают 0 ms: поэтому timeout структурных шагов равен всему бюджету, а у простых шагов timeout не задан (движок тогда ждёт 60 s). expect — что делает движок: запросы (без traceparent, cookie отдельно от заголовков), учёт каждого запроса (failed с классом reason или refused; запросы setup и teardown в метрики нагрузки не идут), исход итерации, выходы setup и teardown. Секреты — по переменной окружения из inputSecretEnvironment. Вне корпуса: multipart (граница случайна) и случайные входы.",
     cases,
   }
 }
@@ -222,11 +220,27 @@ function inputsOf(file: string, corpus: any): unknown {
   return copy
 }
 
+/** Новые входы с прежним ожидаемым: случай workflow узнаётся по имени, строка выражений — по своим входам. */
+function withExpected(file: string, inputs: any, written: any): unknown {
+  const next = JSON.parse(JSON.stringify(inputs))
+  if (file === "workflows.json") {
+    const expected = new Map(written.cases.map((c: any) => [c.name, c.expect]))
+    for (const c of next.cases) c.expect = expected.get(c.name)
+    return next
+  }
+  const own = (entry: any) => JSON.stringify(Object.entries(entry).filter(([key]) => !RESULTS.includes(key)))
+  for (const list of EXPRESSION_LISTS) {
+    const expected = new Map(written[list].map((entry: any) => [own(entry), entry]))
+    next[list] = next[list].map((entry: any) => expected.get(own(entry)) ?? entry)
+  }
+  return next
+}
+
 function check(file: string, inputs: unknown) {
   const path = join(GOLDEN, file)
-  // Ожидаемое запишет go test -update (второй шаг bun run engine-corpus).
-  if (WRITE) writeFileSync(path, `${JSON.stringify(inputs, null, 1)}\n`)
-  else expect(inputsOf(file, JSON.parse(readFileSync(path, "utf8")))).toEqual(JSON.parse(JSON.stringify(inputs)))
+  const written = JSON.parse(readFileSync(path, "utf8"))
+  if (WRITE) writeFileSync(path, `${JSON.stringify(withExpected(file, inputs, written), null, 1)}\n`)
+  else expect(inputsOf(file, written)).toEqual(JSON.parse(JSON.stringify(inputs)))
 }
 
 test("every workflow corpus input is what the compiler gives now", () => {

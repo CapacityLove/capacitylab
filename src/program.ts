@@ -26,7 +26,6 @@ import { ScheduleId } from "../shared/schedules"
 import { SCHEDULE_WINDOW_MS } from "../credits/src/Schedule/ScheduleTimes"
 import { HttpError } from "./http"
 import type { AnalyzedSpec } from "../shared/admission"
-import { engineOf } from "./engine-choice"
 import { admit, planRegions, type KeyGrant, type Limits } from "./rules"
 import { findRun, specOf, WINDOW_FINISH_MS } from "./runs"
 import { machinesOf, runWindowMs } from "./run-launch"
@@ -76,17 +75,16 @@ export function checkProgram(input: {
   }
   const plan = planRegions(search, env, key)
   const inAgentRegion = plan.some((part) => agentRegionsOf(env).includes(part.region))
-  const engine = engineOf(env, key, plan)
-  const { unlistedOrigins: _unlisted, ...analyzed } = admit(search, key, hard, engine)
+  const { unlistedOrigins: _unlisted, ...analyzed } = admit(search, key, hard)
   // Окно: каждый шаг, как отдельный прогон, но минута на завершение одна, а между шагами — пауза.
   const stepMs = (step: AnalyzedSpec) => runWindowMs(step) - WINDOW_FINISH_MS + STEP_GAP_MS
   let windowMs = stepMs(analyzed) + WINDOW_FINISH_MS
-  let price = machinesOf(env, analyzed, plan, search.spec, engine).price
+  let price = machinesOf(env, analyzed, plan, search.spec).price
   let rate = analyzed.rps
   for (const step of steps) {
     // Худший случай: поиск выдержал верхнюю ступень, и шаг идёт на её долю.
     rate = Math.max(0.001, Math.round(rate * step.ratio * 1000) / 1000)
-    const { unlistedOrigins: _u, ...worst } = admit({ ...search, spec: scaleSpec(step, rate) }, key, hard, engine)
+    const { unlistedOrigins: _u, ...worst } = admit({ ...search, spec: scaleSpec(step, rate) }, key, hard)
     if (inAgentRegion && !agentFits(worst)) {
       throw new HttpError(
         422,
@@ -96,7 +94,7 @@ export function checkProgram(input: {
       )
     }
     windowMs += stepMs(worst)
-    price += machinesOf(env, worst, plan, step.spec, engine).price
+    price += machinesOf(env, worst, plan, step.spec).price
   }
   return { windowMs, price }
 }

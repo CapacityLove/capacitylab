@@ -62,7 +62,7 @@ function service(result: object | undefined) {
     port: 0,
     fetch(request) {
       const { pathname, origin } = new URL(request.url)
-      if (pathname === "/me") return Response.json(me("blood"))
+      if (pathname === "/me") return Response.json(me())
       if (pathname.endsWith("/stop")) stopped = true
       const over = result !== undefined || stopped
       const starting = request.method === "POST" && pathname === "/runs"

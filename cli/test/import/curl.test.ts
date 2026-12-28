@@ -92,10 +92,10 @@ describe("команды curl: то же, что прислал curl", () => {
     expect(JSON.stringify(document)).toContain('"payload":{"file":"dot"}')
   })
 
-  test("форма с файлом: байты в data/, облачный движок такого шага не берёт", () => {
+  test("форма с файлом: байты в data/", () => {
     const { files: written, items, checked } = curl(readFileSync(join(samples, "18-multipart.sh"), "utf8"))
     expect(checked.problem).toBeUndefined()
-    expect(checked.cloud).toContain("http.multipart-files")
+    expect(checked.cloud).toBeUndefined()
     expect(Buffer.from(written["data/kettle.png"] as Uint8Array)).toEqual(files["files/dot.png"]!)
     expect(codes(items)).not.toContain("lost/multipart_files")
   })

@@ -263,7 +263,7 @@ export type TimingHist = typeof TimingHist.Type
 
 const endingCount = Schema.optionalKey(intBetween(0, 1e12))
 /**
- * Потоки по тому, как кончились (движок Go). `aborted` — открытые в момент остановки прогона (срок, stop):
+ * Потоки по тому, как кончились. `aborted` — открытые в момент остановки прогона (срок, stop):
  * в `requests` и времени их нет.
  */
 const StreamEndings = Schema.Struct({
@@ -301,7 +301,7 @@ const RepeatsSummary = Schema.Struct({
 })
 
 /**
- * Сессии WebSocket по тому, как кончились (движок Go). `aborted` — открытые в момент остановки прогона (срок,
+ * Сессии WebSocket по тому, как кончились. `aborted` — открытые в момент остановки прогона (срок,
  * stop): в `sessions` и времени их нет.
  */
 const WebsocketEndings = Schema.Struct({

@@ -20,7 +20,7 @@ import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path"
 import { Result } from "effect"
 import { ignoreFile } from "../init.js"
 import { readLoadFolder, formatLoadFolderRefusal, type ParsedLoadFolder } from "../folder.js"
-import { planRefusals } from "../spec.js"
+import { cloudRefusal, planRefusals } from "../spec.js"
 import { splitExisting, type ExistingFolder, type FolderFiles } from "./emit.js"
 import type { Neighbours, SourceFile } from "./format.js"
 import { get, importLimits, parseYamlFile, refuse, textOf } from "./limits.js"
@@ -124,9 +124,9 @@ function checkFolder(dir: string): Checked {
     // Исходник без единого переносимого шага — не наша ошибка: папка с причинами полезна.
     return { problem, allDisabled: parsed.failure.code !== "secret_missing" && problem.includes("disabled_everything") }
   }
-  // Циклы, условия и группы есть только у нового движка: для него папка и пишется, об облаке говорится отдельно.
-  const refusals = planRefusals(parsed.success, "blood")
-  const [cloud] = planRefusals(parsed.success).filter((line) => line.startsWith("unsupported_capability"))
+  // Кое-что умеет только local run: папка пишется, об облаке говорится отдельно.
+  const refusals = planRefusals(parsed.success)
+  const cloud = cloudRefusal(parsed.success)
   return refusals.length === 0
     ? { folder: parsed.success, allDisabled: false, ...(cloud === undefined ? {} : { cloud }) }
     : { folder: parsed.success, problem: refusals.join("\n"), allDisabled: false }

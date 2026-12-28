@@ -12,7 +12,7 @@ const schemaOf = (files: Readonly<Record<string, string | Uint8Array>>) =>
     return typeof file === "string" ? new TextEncoder().encode(file) : file
   })
 
-const dir = `${import.meta.dir}/../../generator/engine/testdata/protobuf`
+const dir = `${import.meta.dir}/../../test/fixtures/engine/protobuf`
 
 test("описание схемы стенда совпадает с testdata/protobuf/table.v1.codec.json, по которому тестируется движок", () => {
   const names = ["table.v1.ClientMessage", "table.v1.ServerMessage"]

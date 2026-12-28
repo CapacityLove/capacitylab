@@ -1,4 +1,4 @@
-// Требования сценария к движку: какие возможности сверх движка Go нужны плану (`requires`) и умеет ли их движок.
+// Требования сценария к движку: какие возможности сверх первого вида плана нужны ему (`requires`) и умеет ли их движок.
 // Имена — id реестра возможностей движка на Blood. Новая возможность — строка в REQUIREMENTS и её id в
 // blood-capabilities.json (копия списка `loadgen capabilities`, её сверяет oracle/capabilities.sh движка).
 import { targetEntries } from "./target-urls"
@@ -752,26 +752,17 @@ export const REQUIREMENTS: Readonly<Record<string, Requirement>> = {
 
 export type Engine = Readonly<{ name: string; capabilities: ReadonlyArray<string> }>
 
-export const ENGINES = {
-  /** Движок облака: он — точка отсчёта, поэтому список пуст, а поле `requires` ему незнакомо. */
-  go: { name: "The cloud engine", capabilities: [] },
-  blood: { name: "The Blood engine", capabilities: bloodCapabilities },
-} satisfies Record<string, Engine>
-export type EngineId = keyof typeof ENGINES
+export const ENGINE: Engine = { name: "The engine", capabilities: bloodCapabilities }
 /**
  * Возможности движка только для своих машин: брокеры, базы и сырые сокеты ходят по адресам, владение которыми сервис
  * не проверяет, а ключи TLS облачная машина записала бы на диск, который исчезнет вместе с ней.
  */
 const LOCAL_ONLY = /^(?:messaging|database|other-protocol)\.|^check\.(?:mqtt|sql|kafka)$|^debug\.tls-keylog$/u
 /** Движок таким, каким его даёт облако. */
-export const cloudEngineOf = (engine: EngineId): Engine => {
-  const { name, capabilities }: Engine = ENGINES[engine]
-  return { name, capabilities: capabilities.filter((id) => !LOCAL_ONLY.test(id)) }
+export const CLOUD_ENGINE: Engine = {
+  name: "The cloud engine",
+  capabilities: bloodCapabilities.filter((id) => !LOCAL_ONLY.test(id)),
 }
-/** Какой движок исполняет облачный прогон: по нему судят допуск сервиса и `check`. */
-export const CLOUD_ENGINE: EngineId = "go"
-export const engineCan = (capability: string): boolean =>
-  (ENGINES[CLOUD_ENGINE] as Engine).capabilities.includes(capability)
 
 function nodesOf(plan: LoadPlan): readonly ProgramNode[] {
   return [...plan.workflows, ...roleEntries(plan), ...userSides(plan)].flatMap((entry) =>

@@ -70,12 +70,11 @@ test("machineSize: мал — отказ с нужным размером, ве�
   const { plan } = Result.getOrThrow(
     compileExecutionSpec(Result.getOrThrow(read), {
       target: "https://shop.example.com",
-      engine: "blood",
       duration: 60,
     } as never),
   )
   const quote = (machineSize?: 1 | 2 | 4, machines?: number) =>
-    Result.map(admitPlan(plan, { engine: "blood", machineSize, machines }), machineQuote)
+    Result.map(admitPlan(plan, { machineSize, machines }), machineQuote)
   const refused = Result.getOrThrow(Result.flip(quote(1)))
   expect([refused.code, refused.details]).toEqual(["machine_too_small", { machine_size: 1, machine_size_needed: 4 }])
   expect(refused.message).toContain("Set machineSize to 4")

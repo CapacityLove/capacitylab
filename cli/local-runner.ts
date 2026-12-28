@@ -12,7 +12,7 @@ import { loadOfflineBaseline } from "./report.js"
 import type { CompiledExecutionSpec } from "./spec.js"
 import { runEngine, type EngineCertificates, type EngineJob, type EngineMachines } from "./engine-process.js"
 
-/** Последняя строка stdout движка (generator/engine/internal/offline). */
+/** Последняя строка stdout движка. */
 const OFFLINE_RESULT_SCHEMA = "capacitylab.offline-result/1"
 /** Снимок хода прогона: строка stdout движка раз в секунду (`capacitylab.progress/2`). */
 const PROGRESS_SCHEMA = "capacitylab.progress/2"

@@ -66,7 +66,7 @@ describe("telemetry", () => {
     otlp: {endpoint: "https://otel.corp:4318", tls: {ca: {secret: OTEL_CA}${more}}, allowPrivateAddress: true}
 `
     const folder = Result.getOrThrow(folderWith(tls(", cert: {secret: OTEL_CERT}, key: {secret: OTEL_KEY}")))
-    const { plan, secretSlots } = Result.getOrThrow(compileExecutionSpec(folder, { ...target, engine: "blood" }))
+    const { plan, secretSlots } = Result.getOrThrow(compileExecutionSpec(folder, { ...target }))
     expect(plan.telemetry?.otlp).toMatchObject({
       tls: { ca: secretSlots["OTEL_CA"], cert: secretSlots["OTEL_CERT"], key: secretSlots["OTEL_KEY"] },
       allowPrivateAddress: true,
@@ -100,7 +100,7 @@ describe("telemetry", () => {
 ${headers}      auth: {type: aws-sigv4, region: eu-central-1, service: xray, accessKeyId: {secret: AWS_ID}, secretAccessKey: {secret: AWS_KEY}${more}}
 `
     const folder = Result.getOrThrow(folderWith(aws(", sessionToken: {secret: AWS_TOKEN}")))
-    const { plan, secretSlots } = Result.getOrThrow(compileExecutionSpec(folder, { ...target, engine: "blood" }))
+    const { plan, secretSlots } = Result.getOrThrow(compileExecutionSpec(folder, { ...target }))
     expect(plan.telemetry?.otlp.auth).toEqual({
       kind: "aws_sigv4",
       region: "eu-central-1",

@@ -22,8 +22,6 @@ import { presentFeedback } from "../feedback"
 import type { Origins } from "../origins"
 import { flyPoolOf } from "../fly"
 import { workerRuntime } from "../worker-runtime"
-import { CLOUD_ENGINE } from "../../shared/requirements"
-import { resetKeyEngines, setKeyEngine } from "../engine-choice"
 import {
   limitHostOf,
   presentTargetLimit,
@@ -58,7 +56,6 @@ import {
   RunCompensation,
   UpdateKeyHosts,
   UserLink,
-  KeyEngine,
   SetTargetLimit,
   TargetHost,
   UpdateKeyLimits,
@@ -100,8 +97,7 @@ function requireUnderCeilings(
   label: string,
 ): void {
   const hard = hardLimitsOf(env)
-  // Какой движок будет у ключа, здесь неизвестно: прогон на Go выше своего потолка всё равно не пройдёт допуск.
-  const maxRps = rpsCeilingOf(hard, "blood")
+  const maxRps = rpsCeilingOf(hard)
   const rpsCeiling = slots === undefined ? maxRps : maxRps * slots
   if (rps > rpsCeiling || durationS > hard.maxDurationS) {
     throw new HttpError(422, "over_hard_limit", `${label}: ${rpsCeiling} rps and ${hard.maxDurationS} s.`)
@@ -435,36 +431,6 @@ export const AdminLive = HttpApiBuilder.group(Api, "admin", (handlers) =>
     )
     .handleRaw("signOutUser", ({ params }) => run(({ db }) => quiet("user_sign_out", () => signOutUser(db, params.id))))
     .handleRaw("deleteUser", ({ params }) => run(({ db }) => quiet("user_delete", () => deleteUser(db, params.id))))
-    .handleRaw("keyEngine", ({ params }) =>
-      run(async ({ request, env, db, now }) => {
-        const { engine } = await readJson(request, KeyEngine)
-        const [row] = await limitedKeys(db, eq(accessKeys.id, params.id))
-        if (row === undefined) throw new HttpError(404, "key_not_found", "Key not found.")
-        if (engine !== CLOUD_ENGINE) {
-          const account = await liveKey(db, row.keyId, "The account is revoked: its engine cannot change.")
-          if (row.revokedAt !== null)
-            throw new HttpError(409, "key_revoked", "The key is revoked: its engine cannot change.")
-          if (env.BLOOD_IMAGE === "")
-            throw new HttpError(409, "engine_unavailable", "This service has no Blood image (BLOOD_IMAGE is empty).")
-          if (account.staticEgress)
-            throw new HttpError(
-              409,
-              "engine_unavailable",
-              "The account has static_egress: its machines run in their own app, which has only the Go image.",
-            )
-        }
-        await setKeyEngine(db, row.id, engine, now)
-        console.log(JSON.stringify({ event: "key_engine_set", access_key_id: row.id, engine, actor: "operator" }))
-        return { id: row.id, key_id: row.keyId, engine }
-      }),
-    )
-    .handle("resetEngines", () =>
-      run(async ({ db }) => {
-        const reset = await resetKeyEngines(db)
-        console.log(JSON.stringify({ event: "key_engines_reset", access_key_ids: reset, actor: "operator" }))
-        return { reset }
-      }),
-    )
     .handleRaw("targetLimit", ({ params }) =>
       run(async ({ request, db, now }) => {
         const input = await readJson(request, SetTargetLimit)

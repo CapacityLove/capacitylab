@@ -83,12 +83,12 @@ describe("сессии WebSocket", () => {
     expect(job.body.plan.workflows[0].maxInFlight).toBe(20_368)
   })
 
-  it("сверх бюджета сессий — 422 sessions_over_limit, а не in_flight_over_limit; без списания", async () => {
+  it("сверх бюджета сессий одной машины — несколько машин и только с согласия на цену; без списания", async () => {
     const fake = fakeLauncher()
     const { key, key_id } = await issueKey(fake, keyOpts)
     const refused = await start(fake, key, "ws-90", wsBody(90), env)
-    expect([refused.status, refused.body.error.code]).toEqual([422, "sessions_over_limit"])
-    expect(refused.body.error.max_sessions).toBe(25_000)
+    expect([refused.status, refused.body.error.code]).toEqual([422, "consent_required"])
+    expect(refused.body.error.machines).toBe(2)
     expect(await balanceOf(key_id)).toBe(100)
     expect(fake.state.started).toHaveLength(0)
   })
@@ -219,7 +219,7 @@ describe("load-websocket и generator-engine: оценка сессий и до�
     expect(stored!.drain).toBe(1200)
   })
 
-  it("Too many members for one generator: 1 комната из 64 в секунду, ожидание до 10 мин — sessions_over_limit", async () => {
+  it("Too many members for one generator: 1 комната из 64 в секунду, ожидание до 10 мин — две машины, с согласия", async () => {
     const fake = fakeLauncher()
     const { key, key_id } = await issueKey(fake, { ...keyOpts, max_duration_s: 3600 })
     const refused = await start(
@@ -229,8 +229,8 @@ describe("load-websocket и generator-engine: оценка сессий и до�
       sessionPlan([{ expect: { pointer: "/game_end", present: true }, timeoutMs: 600_000 }], 1, { room: { size: 64 } }),
       env,
     )
-    expect([refused.status, refused.body.error.code]).toEqual([422, "sessions_over_limit"])
-    expect(refused.body.error.message).toContain("38400")
+    expect([refused.status, refused.body.error.code]).toEqual([422, "consent_required"])
+    expect(refused.body.error.machines).toBe(2)
     expect(await balanceOf(key_id)).toBe(100)
   })
 

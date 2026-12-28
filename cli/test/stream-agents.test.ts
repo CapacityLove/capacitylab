@@ -258,6 +258,6 @@ describe("ai-agent-sse: stream outputs, assert, accumulate and structured stream
       durationSeconds: 60,
     })
     // Тот же отказ, что у сервиса, и до запуска.
-    expect(Result.isFailure(looseCompiled) ? looseCompiled.failure : "accepted").toStartWith("sessions_over_limit:")
+    expect(Result.isFailure(looseCompiled) ? looseCompiled.failure : "accepted").toStartWith("drain_over_limit:")
   })
 })

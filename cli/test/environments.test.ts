@@ -55,7 +55,7 @@ const parsed = (load: string, flags: { env?: string; var?: string[] } = {}) =>
     ),
   )
 const compiled = (...args: string[]) => {
-  const done = cli("compile", ...args, "--engine", "blood")
+  const done = cli("compile", ...args)
   expect([done.err, done.code]).toEqual([done.err, 0])
   return JSON.parse(done.out)
 }

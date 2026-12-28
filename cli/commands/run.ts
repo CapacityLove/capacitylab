@@ -12,7 +12,7 @@ import { patternsOf, selectedOrAll, selectionFlags } from "./selection.js"
 import { Effect, Option, Result } from "effect"
 import { Argument, Command, Flag } from "effect/cli"
 import { UsageError } from "../errors.js"
-import { compileExecutionSpec, type CompileSpecOptions, isEngineRefusal, searchStopConditions } from "../spec.js"
+import { compileExecutionSpec, type CompileSpecOptions, searchStopConditions } from "../spec.js"
 import type { StopConditions } from "../stop.js"
 import { type Ending, PASSED } from "../exit-codes.js"
 import { eventStream, fileSink } from "../events.js"
@@ -39,7 +39,7 @@ import { evaluateGate, printWarned, renderMarkdown, type GateOptions } from "../
 import { renderRunHtmlReport } from "../report.js"
 import { debugOutputFlags, debugOutputsOf, endingWith, writeDebugOutputs } from "../debug-outputs.js"
 import { debugView, journalLine } from "../debug-view.js"
-import { CLOUD_ENGINE, type EngineId } from "../../shared/requirements.js"
+import { CLOUD_ENGINE } from "../../shared/requirements.js"
 import { jsonText, writePrivateFile, writeResultFile } from "../result-file.js"
 import { parseTags } from "../tags.js"
 import {
@@ -234,33 +234,6 @@ const keyRateCeiling = (connection: ConnectionFlags) =>
     Effect.map((me): number | undefined => me.single_run_max_rps),
     Effect.orElseSucceed(() => undefined),
   )
-/** The engine that runs this key's load: the service's default unless the operator chose another for the key. */
-const keyEngine = (connection: ConnectionFlags) =>
-  Effect.flatMap(connect(connection), cloudMe).pipe(
-    Effect.map((me): EngineId => me.engine ?? CLOUD_ENGINE),
-    Effect.orElseSucceed((): EngineId => CLOUD_ENGINE),
-  )
-/** A folder the default engine cannot run is compiled again for the key's own engine, if it has one. */
-const compileForKey = Effect.fnUntraced(function* (
-  folder: Parameters<typeof compileFolder>[0],
-  flags: Parameters<typeof compileFolder>[1],
-  connection: ConnectionFlags,
-) {
-  const compiled = yield* Effect.result(compileFolder(folder, flags))
-  // The other engine also reports a load written in requests as it was written.
-  if (Result.isSuccess(compiled) && compiled.success.options.requestAverages !== undefined) {
-    const engine = yield* keyEngine(connection)
-    return engine === CLOUD_ENGINE ? compiled.success : yield* compileFolder(folder, flags, engine)
-  }
-  if (
-    Result.isSuccess(compiled) ||
-    compiled.failure._tag !== "CompileSpecError" ||
-    !isEngineRefusal(compiled.failure.message)
-  )
-    return yield* Effect.fromResult(compiled)
-  const engine = yield* keyEngine(connection)
-  return engine === CLOUD_ENGINE ? yield* Effect.fail(compiled.failure) : yield* compileFolder(folder, flags, engine)
-})
 /** The default region of a key with static egress from `me`: the region, undefined for any other key, or why `me` did not answer. */
 const keyStaticEgressRegion = (connection: ConnectionFlags) =>
   Effect.flatMap(connect(connection), cloudMe).pipe(
@@ -574,17 +547,17 @@ export const run = Command.make(
     // The run's id is not known yet: only a file the user named can be in the way.
     yield* usage(debugFileOf(input.compile, input.debugFile, "run"))
     const debugOutputs = yield* usage(debugOutputsOf(input.debugOutputs, input.compile.debug))
-    const ready = input.dir === undefined ? yield* readPlan(input.plan!, keyEngine(input.connection)) : undefined
+    const ready = input.dir === undefined ? yield* readPlan(input.plan!) : undefined
     const compiledFolder =
       input.dir === undefined
         ? {
             profile: undefined,
             folder: undefined,
             partial: undefined,
-            options: { engine: ready!.engine } as CompileSpecOptions,
+            options: {} as CompileSpecOptions,
             compiled: compiledPlan(ready!.plan),
           }
-        : yield* compileForKey(
+        : yield* compileFolder(
             yield* readFolder(input.dir, input.compile, input.data, {
               allow: input.allowCommands,
               ask: true,
@@ -592,7 +565,7 @@ export const run = Command.make(
               left: input.detach || input.at !== undefined || input.whenWindowOpens || input.program,
             }),
             input.compile,
-            input.connection,
+            CLOUD_ENGINE,
           )
     const { profile, folder, partial } = compiledFolder
     const view = viewOf(input.view, profile)
@@ -698,26 +671,22 @@ export const run = Command.make(
     // `--regions` replaces the document's region together with its machines.
     const machines = cloudRegions !== undefined ? undefined : (input.machines ?? profile?.machines ?? folder?.machines)
     const machineSize = input.machineSize ?? folder?.machineSize
-    // The key's engine matters only when more than one machine is asked for or needed; Go never needs one.
-    const engine =
-      options.engine !== undefined && options.engine !== CLOUD_ENGINE
-        ? options.engine
-        : machines === undefined || machines === 1 || compiled.smoke
-          ? CLOUD_ENGINE
-          : yield* keyEngine(connection)
     const armedS = input.armed ? (input.maxWait ?? ARMED_WAIT_MAX_S) : undefined
-    // How many machines a run may take is the key's own limit; without the service the default holds.
-    const me =
-      engine === CLOUD_ENGINE ? Option.none() : yield* Effect.option(Effect.flatMap(connect(connection), cloudMe))
-    const quote = yield* usage(
+    const quoteFor = (maxMachines?: number) =>
       quoteOf(withArmed(compiled.plan, armedS), {
-        engine,
-        maxMachines: Option.getOrUndefined(me)?.max_machines,
+        maxMachines,
         machines: compiled.smoke ? undefined : machines,
         machineSize,
         regions: cloudRegions !== undefined,
-      }),
-    )
+      })
+    // How many machines a run may take is the key's own limit, asked for only when one is not enough; without the
+    // service the default holds.
+    const alone = quoteFor()
+    const me =
+      Result.isSuccess(alone) && alone.success.machines === 1
+        ? Option.none()
+        : yield* Effect.option(Effect.flatMap(connect(connection), cloudMe))
+    const quote = yield* usage(Option.isNone(me) ? alone : quoteFor(me.value.max_machines))
     const runTags = yield* usage(
       parseTags([...(profile?.tags ?? []), ...input.tag, ...(partial === undefined ? [] : [partial])]),
     )
@@ -759,7 +728,7 @@ export const run = Command.make(
       })
     // Several machines cost several times as much: the price is agreed on before the charge.
     let maxPrice = input.maxPrice
-    if (engine !== CLOUD_ENGINE && quote.machines > 1 && maxPrice === undefined) {
+    if (quote.machines > 1 && maxPrice === undefined) {
       const line = machinesLine(quote, compiled.plan, cloudRegion!, Option.getOrUndefined(me))
       if (!process.stdin.isTTY)
         return yield* new UsageError({

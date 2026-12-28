@@ -3,8 +3,7 @@ import { chmodSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
 // Образец summary/2, который пишет Go-тест сводки движка.
-const sampleSummary = new URL("../../generator/engine/internal/summary/testdata/summary2-sample.json", import.meta.url)
-  .pathname
+const sampleSummary = new URL("../../test/fixtures/engine/summary2-sample.json", import.meta.url).pathname
 
 /**
  * A fake `capacitylab-engine`: records argv, env and the files it got, prints snapshots, writes the summary.

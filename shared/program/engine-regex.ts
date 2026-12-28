@@ -1,11 +1,9 @@
 /**
- * Regular expressions the generator engine (Go) accepts. JSONPath `match()`/`search()` take
+ * Regular expressions the generator engine accepts. JSONPath `match()`/`search()` take
  * I-Regexp (RFC 9485) and an input schema `pattern` takes RE2: JavaScript accepts more (lookahead,
  * back-references, `\u`, binary Unicode properties), and the engine refuses such a plan at load.
- * `check` refuses it first, with the place. Mirrors translateIRegexp in
- * generator/engine/internal/jsonpath/eval.go and regexp/syntax as built into the engine image
- * (golang:1.27 in generator/Dockerfile); the vectors in cli/test/engine-regex.test.ts were compiled
- * with regexp.Compile of Go 1.27.2.
+ * `check` refuses it first, with the place. The accepted set is the RE2 syntax of Go's regexp, which the
+ * engine keeps; the vectors in cli/test/engine-regex.test.ts were compiled with regexp.Compile of Go 1.27.2.
  */
 
 const MAX_REPEAT = 1000

@@ -14,7 +14,7 @@ const compiled = (balance: unknown, options: { target?: string; targets?: Record
   const read = flowFolder({ load: { sources: { shop: { balance } } } })
   if (Result.isFailure(read)) return JSON.stringify(read.failure)
   const folder = read.success
-  const built = compileExecutionSpec(folder, { targets: estimateTargets(folder), ...options, engine: "blood" })
+  const built = compileExecutionSpec(folder, { targets: estimateTargets(folder), ...options })
   return Result.isFailure(built) ? built.failure : built.success.plan
 }
 const plan = (...args: Parameters<typeof compiled>) => {

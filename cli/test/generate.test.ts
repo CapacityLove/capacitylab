@@ -14,7 +14,6 @@ afterAll(() => {
   rmSync(alone, { recursive: true, force: true })
 })
 
-const ENGINE = ["--engine", "blood"]
 let made = 0
 const project = (code: string, files: Readonly<Record<string, string>> = {}) => {
   const dir = join(base, `p${++made}`)
@@ -156,19 +155,7 @@ for (const [section, { code, targets, files = {} }] of Object.entries(EXAMPLES))
     const byHand = project("", { ...folderOf(section), ...files })
     const plan = (of: string) => {
       const flags = targets.flatMap((target) => ["--target", target])
-      const compiled = cli(
-        of,
-        "compile",
-        "LOAD",
-        ...flags,
-        "--rps",
-        "10",
-        "--duration",
-        "30s",
-        "--out",
-        "plan.json",
-        ...ENGINE,
-      )
+      const compiled = cli(of, "compile", "LOAD", ...flags, "--rps", "10", "--duration", "30s", "--out", "plan.json")
       expect(compiled.code, compiled.text).toBe(0)
       // Отпечаток папки берётся с её текста: имя сценария и кавычки README у порождённой свои.
       return read(of, "plan.json").replace(/"loadPlanDigest": "sha256:[0-9a-f]{64}"/u, "")

@@ -410,7 +410,7 @@ export const k8sValuesYaml = (values: K8sValues) => HEAD + stringify(values, YAM
 /** Why the engine cannot serve a run in a cluster: it answered with the list of its commands. Undefined — it can. */
 const tooOld = (engineBin: string, stderr: string) =>
   stderr.startsWith("usage: capacitylab-engine run")
-    ? `The engine ${engineBin} cannot split a run between pods: it is the one in Go, and only the engine in Blood can. The image capacitylab-enterprise still has the one in Go. Name the file of the other in CAPACITYLAB_ENGINE_BIN.`
+    ? `The engine ${engineBin} is too old to split a run between pods. Name a newer one in CAPACITYLAB_ENGINE_BIN, or unset it.`
     : undefined
 
 /** The key of the coordinator and the code of the parts, made by the engine. */

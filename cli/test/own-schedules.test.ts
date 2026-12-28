@@ -7,7 +7,7 @@ import { endLines } from "../../shared/analysis/run-notes.js"
 import type { StageSummary, Summary } from "../../shared/analysis/summary.js"
 import { budgetRules } from "../../shared/analysis/verdict-file.js"
 import { multiMachineRefusal } from "../../shared/multi-machine.js"
-import { capabilityRefusal, ENGINES } from "../../shared/requirements.js"
+import { capabilityRefusal, ENGINE } from "../../shared/requirements.js"
 import { curveText } from "../commands/print.js"
 import { formatLoadFolderRefusal } from "../folder.js"
 import { compileExecutionSpec, profilePlan } from "../spec.js"
@@ -95,11 +95,11 @@ test("открытый и закрытый workflow вместе — тольк�
   expect(Result.merge(admitPlan(shared))).toMatchObject({
     message: "Closed and open workflows cannot be mixed in one run.",
   })
-  // Движок облака расписаний не умеет: отказ и тогда, когда план возможность не назвал.
-  expect(capabilityRefusal({ ...built, requires: [] }, ENGINES.go)?.missing).toEqual([
-    "load-model.independent-schedules",
-  ])
-  expect(capabilityRefusal(built, ENGINES.blood)).toBeUndefined()
+  // Движок без расписаний: отказ и тогда, когда план возможность не назвал.
+  expect(capabilityRefusal({ ...built, requires: [] }, { name: "An older engine", capabilities: [] })?.missing).toEqual(
+    ["load-model.independent-schedules"],
+  )
+  expect(capabilityRefusal(built, ENGINE)).toBeUndefined()
 })
 
 test("варианты — свои сценарии с одинаковыми шагами", () => {

@@ -188,7 +188,7 @@ const checkDns = (fetcher: typeof fetch, hostname: string, line: string): Effect
 /**
  * Строка подтверждает имя, а не адрес за ним. Куда бы имя ни разрешилось на генераторе, чужой
  * сервер не пройдёт TLS за это имя (хост вне списка — только https), а частные диапазоны движок
- * не открывает вовсе (generator/engine/internal/httpc/policy.go). Поэтому адреса здесь не проверяются.
+ * не открывает вовсе. Поэтому адреса здесь не проверяются.
  */
 export function hostProver(fetcher: typeof fetch = fetch): Prover {
   const prove = async (origin: string, keyId: string): Promise<ProofResult> => {

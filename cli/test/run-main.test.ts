@@ -18,9 +18,7 @@ const spawnCli = (args: string[], apiUrl: string) =>
     env: { ...process.env, CAPACITYLAB_API_URL: apiUrl, CAPACITYLAB_KEY: "cl_test_run_main_key" },
   })
 
-const summary = await Bun.file(
-  new URL("../../generator/engine/internal/summary/testdata/summary2-sample.json", import.meta.url),
-).json()
+const summary = await Bun.file(new URL("../../test/fixtures/engine/summary2-sample.json", import.meta.url)).json()
 
 const runState = (origin: string, status: string) => ({
   id: "run_main_1",

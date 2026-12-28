@@ -236,9 +236,6 @@ export const UpdateKeyLimits = Schema.Struct({
   max_machines: Schema.optionalKey(intBetween(1, RUN_LIMITS.machines.ceiling)),
 })
 
-export const EngineName = Schema.Literals(["go", "blood"])
-export const KeyEngine = Schema.Struct({ engine: EngineName })
-
 export const TargetHost = Schema.Struct({ host: text(253).check(Schema.isMinLength(1)) })
 export const SetTargetLimit = Schema.Struct({
   ...TargetHost.fields,

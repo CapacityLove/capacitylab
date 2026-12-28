@@ -17,7 +17,7 @@ import {
 import { bodyBytesOf } from "../../shared/analysis/snapshot.js"
 import { resolveLoadSettings } from "../arazzo/load-settings.js"
 import { engineDrainS, engineLoadOf } from "../../shared/engine-load.js"
-import { capabilityRefusal, ENGINES, requirementsOf } from "../../shared/requirements.js"
+import { capabilityRefusal, ENGINE, requirementsOf } from "../../shared/requirements.js"
 
 const dirs: string[] = []
 afterEach(() => {
@@ -92,8 +92,8 @@ test("timeouts: ближний уровень заменяет объект це
   expect(httpOf(parts)).toEqual([{ timeouts: { firstByte: 240_000 } }, { timeouts: { tls: 500 } }])
   const plan = planOf(parts)
   expect(plan.requires).toEqual(["robustness.timeouts"])
-  expect(capabilityRefusal(plan, ENGINES.blood)).toBeUndefined()
-  expect(planRefusals(Result.getOrThrow(folder(parts))).join()).toContain("robustness.timeouts (steps cart, charge)")
+  expect(capabilityRefusal(plan, ENGINE)).toBeUndefined()
+  expect(planRefusals(Result.getOrThrow(folder(parts)))).toEqual([])
   expect(httpOf({})).toEqual([undefined, undefined])
 })
 
@@ -130,7 +130,7 @@ test("redirects: ближний уровень, `off` снимает, `max` бе
   const plan = planOf(parts)
   expect(plan.allowHosts).toEqual(["login.example.com", "b.example.com:8443"])
   expect(plan.requires).toEqual(["http.redirect-safety", "http.redirects"])
-  expect(capabilityRefusal(plan, ENGINES.blood)).toBeUndefined()
+  expect(capabilityRefusal(plan, ENGINE)).toBeUndefined()
   expect(planOf({ load: { redirects: "off" } }).requires).toBeUndefined()
   // Машине считаются оба запроса цепочки и её переходы: (1 + 5) и 1 при двух итерациях в секунду.
   expect(engineLoadOf(plan).load.requestRate).toBe(14)

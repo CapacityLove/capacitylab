@@ -100,7 +100,8 @@ test("машине хватает памяти на состояние подг�
   const over = admitPlan({ ...pool, dataFiles: files(6) })
   expect(Result.isFailure(over) ? [over.failure.code, over.failure.message] : "admitted").toEqual([
     "data_over_limit",
-    expect.stringContaining("and the state of the users 625 MiB"),
+    // Пользователей делят восемь машин, таблицы целиком лежат на каждой.
+    expect.stringContaining("and the state of the users 79 MiB"),
   ])
 })
 

@@ -533,7 +533,7 @@ export const telemetrySlots = ({ otlp, events }: PlanTelemetry): string[] => [
 export const MAX_RUN_VUS = 2500
 /** Сессий WebSocket и SSE на машину к одному адресу цели: больше итераций (участников) в полёте не бывает. */
 export const ENGINE_MAX_SESSIONS = 25_000
-/** Итераций без сессий в полёте на машину движка (generator/engine/internal/dispatch DefaultInFlight) и предел `--max-vus`. */
+/** Итераций без сессий в полёте на машину движка и предел `--max-vus`. */
 export const ENGINE_MAX_IN_FLIGHT = 10_000
 
 /** Без пробелов и кавычек: зерно печатается готовой командой. */
@@ -881,7 +881,7 @@ export const LoadPlan = Schema.Struct({
   metrics: Schema.optionalKey(planMetricsSchema),
   /** Схемы protobuf по именам `data`: только достижимое из сообщений шагов, одно описание на все шаги. */
   protobuf: Schema.optionalKey(Schema.Record(Schema.String, protobufTypesSchema)),
-  /** Живой экспорт OTLP клиенту (только движок Go). */
+  /** Живой экспорт OTLP клиенту. */
   telemetry: Schema.optionalKey(PlanTelemetry),
   /** Приёмники сверх первого. */
   telemetryMore: Schema.optionalKey(

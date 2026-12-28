@@ -1,4 +1,4 @@
-// Сведение машин на настоящих сводках движка: их пишет generator/engine/internal/runner/parts_synctest_test.go —
+// Сведение машин на настоящих сводках движка:
 // один план целиком и он же двумя частями с долями 1:3 против одной и той же цели.
 import { Schema } from "effect"
 import { describe, expect, it } from "vitest"

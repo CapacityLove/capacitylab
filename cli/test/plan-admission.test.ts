@@ -99,11 +99,11 @@ test("check прогоняет через допуск smoke и каждый п�
       1,
       `  runs:
     fine: { rps: 10, duration: 60s }
-    heavy: { rps: 20000, duration: 60s }
+    heavy: { rps: 90000, duration: 60s }
 `,
     ),
   )
   const refused = planRefusals(folder)
   expect(refused).toHaveLength(1)
-  expect(refused[0]).toStartWith("profile heavy: engine_rate_over_limit:")
+  expect(refused[0]).toStartWith("profile heavy: machines_over_limit:")
 })

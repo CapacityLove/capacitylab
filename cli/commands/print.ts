@@ -102,7 +102,6 @@ import { setupRows, setupWorkflows } from "../contracts/setup-rows.js"
 import { passportRows } from "../../shared/analysis/client-info.js"
 import { describeScenarioStop } from "../gate.js"
 import { describeRegions, heaviestRegion, regionShares } from "../region.js"
-import type { EngineId } from "../../shared/requirements.js"
 import {
   chargeLine,
   describeTargetStop,
@@ -117,10 +116,7 @@ export function printWindows(entry: CloudWindows, prefix = "") {
     `${prefix}${entry.host}: ${list} (${entry.tz})${entry.open_now === undefined ? "" : entry.open_now ? " — open now" : " — closed now"}`,
   )
 }
-export function printFolderSummary(
-  folder: ParsedLoadFolder,
-  options: { readonly search?: boolean; readonly engine?: EngineId } = {},
-) {
+export function printFolderSummary(folder: ParsedLoadFolder, options: { readonly search?: boolean } = {}) {
   const { workload, manifest } = folder
   const totalWeight = workload.businessOperations.reduce((sum, bo) => sum + (workload.mix[bo.id] ?? 0), 0)
   console.log(`OK  ${folder.arazzoPath}`)
@@ -179,7 +175,7 @@ export function printFolderSummary(
     }
     for (const [name, { plan, chosen }] of externalEntries) {
       console.log(
-        `      - ${name}: ${plan.rows} rows in a file outside the plan (${plan.compression ?? plan.format}, ${plan.bytes} bytes${chosen ? "; too large for the plan" : ""}); Blood engine only, \`enterprise run\``,
+        `      - ${name}: ${plan.rows} rows in a file outside the plan (${plan.compression ?? plan.format}, ${plan.bytes} bytes${chosen ? "; too large for the plan" : ""}); only a local run takes it`,
       )
     }
     for (const [name, bin] of binEntries) {
@@ -196,7 +192,7 @@ export function printFolderSummary(
   if (profiles.length > 0) {
     console.log(`    run profiles (--profile <name>):`)
     for (const profile of profiles) {
-      console.log(`      - ${profile.name}: ${profileText(folder, profile, folder.regions, options.engine)}`)
+      console.log(`      - ${profile.name}: ${profileText(folder, profile, folder.regions)}`)
       const plan = profile.schedules === undefined ? undefined : profilePlan(folder, profile)
       if (plan !== undefined) console.log(`        ${curveText(plan)}`)
     }
@@ -309,7 +305,7 @@ export function printRunHeader(run: {
   for (const line of run.overrides ?? []) console.error(`    ${line}`)
   if (profile && folder)
     console.error(
-      `  profile: ${profile.name} (${profileText(folder, run.machines === undefined ? profile : { ...profile, machines: run.machines }, regions, options.engine)})`,
+      `  profile: ${profile.name} (${profileText(folder, run.machines === undefined ? profile : { ...profile, machines: run.machines }, regions)})`,
     )
   if (compiled.stopConditions)
     console.error(
@@ -450,19 +446,14 @@ export function printCloudWarning(message: string) {
   console.error(`  warning: ${warning("service", message)}`)
 }
 /** A profile in words, priced for the regions it would run from. */
-const profileText = (
-  folder: ParsedLoadFolder,
-  profile: RunProfile,
-  regions: ParsedLoadFolder["regions"],
-  engine?: EngineId,
-) =>
+const profileText = (folder: ParsedLoadFolder, profile: RunProfile, regions: ParsedLoadFolder["regions"]) =>
   describeProfile(
     profile,
     modelRate(folder.workload.model),
     modelRampUpSeconds(folder.workload.model),
     roleTime(folder.workload),
     regions === undefined ? undefined : regionShares(regions).map((part) => part.share),
-    profileEngineOf(folder, profile, engine, regions),
+    profileEngineOf(folder, profile, regions),
   )
 /** What setup and teardown add to the machine's time: a minute each, or their own timeouts. */
 const roleTime = (workload: ParsedLoadFolder["workload"]) =>

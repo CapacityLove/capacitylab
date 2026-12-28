@@ -53,8 +53,6 @@ const DATA_MEMORY_SHARE = 0.75
 export const DATA_BYTES_MAX = MEMORY_MB[4] * 1024 * 1024 * DATA_MEMORY_SHARE
 const CPU_SIZES = [1, 2, 4] as const
 
-/** Движок, чья ёмкость нужна; список движков — ENGINES в requirements.ts. */
-type CapacityOf = "go" | "blood"
 export type GeneratorCpus = 1 | 2 | 4
 type PerSize = Readonly<Record<GeneratorCpus, number>>
 /** Рабочая ёмкость машины движка: запас уже вычтен. */
@@ -84,25 +82,16 @@ export function capacityFrom({ rows, version, measured_at }: CapacityTable): Cap
 }
 
 /**
- * Без таблицы у Blood ОЦЕНКА, а не замер: 5 628 запросов/с на 4 vCPU — сколько нужно, чтобы 45 000/с разделились на 8
- * машин (5 625 на машину), а не сколько машина показала; остальное — числа Go, поэтому и цена малых прогонов та же. До
+ * Без таблицы это ОЦЕНКА, а не замер: 5 628 запросов/с на 4 vCPU — сколько нужно, чтобы 45 000/с разделились на 8
+ * машин (5 625 на машину), а не сколько машина показала; остальное — замер прежнего движка, поэтому и цена малых прогонов та же. До
  * замера сервис выше 3 000 запросов/с не пускает (MAX_REQUEST_RATE).
  */
-const ESTIMATES: Record<CapacityOf, Capacity> = {
-  go: { perIteration: PER_ITERATION_MAX, shared: SHARED_RPS_MAX },
-  blood: { perIteration: PER_ITERATION_MAX, shared: { ...SHARED_RPS_MAX, 4: 5628 } },
-}
-export const capacityOf = (engine: CapacityOf): Capacity => {
-  const table = CAPACITY_TABLES.find((one) => one.engine === engine)
-  return table === undefined ? ESTIMATES[engine] : capacityFrom(table)
-}
-const CAPACITY: Record<CapacityOf, Capacity> = { go: capacityOf("go"), blood: capacityOf("blood") }
-/** Ёмкость движка ещё не замерена: `check` говорит об этом рядом с числом машин. У Go — замер 5a, до таблицы. */
-export const CAPACITY_ESTIMATED: Record<CapacityOf, boolean> = {
-  go: false,
-  blood: CAPACITY.blood.measured === undefined,
-}
-export const requestCapacityOf = (engine: CapacityOf, cpus: GeneratorCpus = 4): number => CAPACITY[engine].shared[cpus]
+const ESTIMATE: Capacity = { perIteration: PER_ITERATION_MAX, shared: { ...SHARED_RPS_MAX, 4: 5628 } }
+const [table] = CAPACITY_TABLES
+const CAPACITY = table === undefined ? ESTIMATE : capacityFrom(table)
+/** Ёмкость ещё не замерена: `check` говорит об этом рядом с числом машин. */
+export const CAPACITY_ESTIMATED: boolean = CAPACITY.measured === undefined
+export const requestCapacityOf = (cpus: GeneratorCpus = 4): number => CAPACITY.shared[cpus]
 
 /** Чем занята машина: доли её рабочей ёмкости по запросам, новым соединениям и сессиям. */
 export function capacityUse(load: EngineLoad, cpus: GeneratorCpus, capacity: Capacity) {
@@ -118,9 +107,8 @@ export function capacityUse(load: EngineLoad, cpus: GeneratorCpus, capacity: Cap
 }
 
 /** Что задаёт размер машины: чего она отдаёт больше всего и предел этого. */
-export function capacityLimit(load: EngineLoad, cpus: GeneratorCpus, engine: CapacityOf) {
-  const capacity = CAPACITY[engine]
-  const use = capacityUse(load, cpus, capacity)
+export function capacityLimit(load: EngineLoad, cpus: GeneratorCpus) {
+  const use = capacityUse(load, cpus, CAPACITY)
   const by = (["requests", "connections", "sessions"] as const).reduce((most, one) =>
     use[one] > use[most] ? one : most,
   )
@@ -130,7 +118,7 @@ export function capacityLimit(load: EngineLoad, cpus: GeneratorCpus, engine: Cap
     per_machine: amount,
     /** Рабочий предел: у замера — 70 % показанного. */
     limit: Math.floor(use[by] === 0 ? 0 : amount / use[by]),
-    measured_at: capacity.measured?.measured_at ?? null,
+    measured_at: CAPACITY.measured?.measured_at ?? null,
   }
 }
 
@@ -149,27 +137,25 @@ export const fitsCapacity = (load: EngineLoad, cpus: GeneratorCpus, capacity: Ca
         MEMORY_MB[cpus] * 1024 * 1024 * DATA_MEMORY_SHARE)
   )
 }
-export const engineFits = (load: EngineLoad, cpus: GeneratorCpus, engine: CapacityOf = "go"): boolean =>
-  fitsCapacity(load, cpus, CAPACITY[engine])
+export const engineFits = (load: EngineLoad, cpus: GeneratorCpus): boolean => fitsCapacity(load, cpus, CAPACITY)
 
 /** Самая малая машина, которая держит нагрузку; `undefined` — не держит и 4x. */
-export const engineCpusOrNone = (load: EngineLoad, engine: CapacityOf = "go"): 1 | 2 | 4 | undefined =>
-  CPU_SIZES.find((cpus) => engineFits(load, cpus, engine))
+export const engineCpusOrNone = (load: EngineLoad): 1 | 2 | 4 | undefined =>
+  CPU_SIZES.find((cpus) => engineFits(load, cpus))
 
 /** CPU машины движка по частоте и сессиям; сверх 4x допуск уже отказал, поэтому — 4. */
 export const engineCpus = (load: EngineLoad): GeneratorCpus => engineCpusOrNone(load) ?? 4
 
-/** Каким размером платит прогон: движок, чьей таблицей мерить, и размер, который назвал пользователь. */
-export type Sizing = Readonly<{ engine: CapacityOf; cpus?: GeneratorCpus | undefined }>
+/** Размер машины, который назвал пользователь. */
+export type Sizing = Readonly<{ cpus?: GeneratorCpus | undefined }>
 /** Размер машины; названный слишком малым — отказ `machine_too_small`, а не замена. */
-export const sizeFor = (load: EngineLoad, { engine, cpus }: Sizing): GeneratorCpus =>
-  cpus ?? engineCpusOrNone(load, engine) ?? 4
+export const sizeFor = (load: EngineLoad, { cpus }: Sizing = {}): GeneratorCpus => cpus ?? engineCpusOrNone(load) ?? 4
 /** Почему названный размер мал. */
-export function machineSizeRefusal(load: EngineLoad, { engine, cpus }: Sizing) {
-  if (cpus === undefined || engineFits(load, cpus, engine)) return undefined
-  const needed = engineCpusOrNone(load, engine)
+export function machineSizeRefusal(load: EngineLoad, { cpus }: Sizing) {
+  if (cpus === undefined || engineFits(load, cpus)) return undefined
+  const needed = engineCpusOrNone(load)
   if (needed === undefined) return undefined
-  const { limited_by, per_machine, limit } = capacityLimit(load, cpus, engine)
+  const { limited_by, per_machine, limit } = capacityLimit(load, cpus)
   const unit = { requests: "requests/s", connections: "new connections/s", sessions: "sessions" }[limited_by]
   return {
     message: `The run needs a generator machine of ${needed} CPUs: it sends ${per_machine} ${unit} from one machine, one of ${cpus} CPU${cpus === 1 ? "" : "s"} carries ${limit}, and machineSize says ${cpus}. Set machineSize to ${needed}, leave it out, or lower the rate.`,

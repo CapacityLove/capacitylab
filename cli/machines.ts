@@ -6,13 +6,13 @@ import { CAPACITY_ESTIMATED } from "../shared/generator-size.js"
 import { holdsSessions, workflowPeakRate } from "../shared/engine-load.js"
 import { ENGINE_MAX_IN_FLIGHT, ENGINE_MAX_SESSIONS, type LoadPlan } from "../shared/load-plan.js"
 
-export const quoteOf = (plan: LoadPlan, options: AdmitOptions) =>
+export const quoteOf = (plan: LoadPlan, options: AdmitOptions = {}) =>
   Result.mapBoth(admitPlan(plan, options), {
     onSuccess: (admitted) => ({
       ...machineQuote(admitted),
       minutes: Math.ceil(paidSeconds(admitted) / 60),
       drainS: admitted.drainS ?? 0,
-      estimated: CAPACITY_ESTIMATED[options.engine ?? "go"],
+      estimated: CAPACITY_ESTIMATED,
     }),
     onFailure: ({ code, message }) => `${code}: ${message}`,
   })
@@ -43,7 +43,7 @@ export function machinesLine(
 }
 
 /** What `check` says of a load over one machine: the room of the plan for iterations and the many addresses of the load. */
-export function manyMachinesWarnings(plans: ReadonlyArray<LoadPlan>, options: AdmitOptions): string[] {
+export function manyMachinesWarnings(plans: ReadonlyArray<LoadPlan>, options: AdmitOptions = {}): string[] {
   const lines = plans.flatMap((plan) => {
     const quote = quoteOf(plan, options)
     if (Result.isFailure(quote) || quote.success.machines === 1) return []

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import corpus from "../generator/engine/testdata/golden/workflows.json"
+import corpus from "./fixtures/engine/workflows.json"
 import { scenarioGraphOf, stepsOf, type ProgramSkeleton, type ScenarioPlan } from "../shared/views/scenario"
 
 // scenario-funnel, задача 1: модель графа сценария.

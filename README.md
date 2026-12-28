@@ -77,15 +77,14 @@ it: `gh attestation verify capacitylab-linux-x64.tar.gz --repo CapacityLove/capa
 |---|---|
 | `cli/` | The program: reads scenarios, starts runs, prints and renders results |
 | `shared/` | What the CLI and the cloud share: the plan, limits, analysis |
-| `generator/engine/` | The engine that sends the load, in Go |
-| `generator/Dockerfile` | The image the cloud runs the engine from |
+| `generator/` | The image the cloud runs the engine from. The engine itself, in Blood, is [CapacityLove/blood-loadgen](https://github.com/CapacityLove/blood-loadgen) |
 | `sdk/load/` | Scenarios in TypeScript |
 | `stand/` | Targets to load: a demo shop, token streams, WebSocket rooms, a voice agent, LiveKit |
 | `enterprise/` | An image and a Helm chart for closed networks |
 | `src/`, `credits/`, `migrations/`, `agent/`, `public/`, `test/` | The server of the cloud, see [src/README.md](src/README.md) |
 | `landing/site/docs/` | Documentation |
 
-Checks: `bun run test`, `bun run typecheck`, `bun run engine`.
+Checks: `bun run test`, `bun run typecheck`, `bun run stands`.
 
 ## License
 

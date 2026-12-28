@@ -52,7 +52,6 @@ x-capacitylab-load:
   if (Result.isFailure(read)) return Result.fail(formatLoadFolderRefusal(read.failure))
   return compileExecutionSpec(read.success, {
     target: "https://shop.example.com",
-    engine: "blood",
     rps: 10,
     durationSeconds: 10,
   })

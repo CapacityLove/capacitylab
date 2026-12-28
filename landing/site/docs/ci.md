@@ -249,7 +249,7 @@ capacitylab-load status <run-id>          # armed: the machines are ready, setup
 - `--max-wait` is 30s to 10m (default 10m), and its minutes are paid: `max-price` and the shown price count them, the unused ones come back. Nobody started it: no load, teardown runs, exit 1 with `reason: armed_expired`, only the wait is charged. A machine lost while waiting cancels the run for free.
 - A test window is checked by `start`, not by `run`: outside it `start` is refused and the run goes on waiting.
 - Tokens taken by setup get older while the run waits: `start` warns when setup ended more than 5 minutes ago.
-- It needs the Blood engine of the service and does not go with `--program`.
+- It does not go with `--program`.
 
 ## The baseline
 

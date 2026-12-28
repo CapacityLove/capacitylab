@@ -1,6 +1,6 @@
 // Вердикт ступени: четыре исхода (design.md own-generator, «Вердикт ступени», «Самоконтроль генератора»).
-// Те же правила даёт generator/engine/internal/verdict (Go): меняя одно, меняйте другое. Равенство держит корпус
-// generator/engine/testdata/golden/stage-verdicts.json (cli/test/stage-verdict-corpus.test.ts).
+// Те же правила у движка (blood-loadgen): меняя одно, меняйте другое. Равенство держит корпус
+// test/fixtures/engine/stage-verdicts.json (cli/test/stage-verdict-corpus.test.ts).
 
 export type {
   SoakQuarter as SharedSoakQuarter,
@@ -44,7 +44,7 @@ import type { RoomStage, SearchSummary, StageSummary as SharedStageSummary } fro
 export type StageOutcome = ShareOutcome | "not_delivered"
 
 // Вердикт ступени поиска комнат (openspec/changes/room-search; `verdict.RoomStage` движка, корпус
-// generator/engine/testdata/golden/room-stage-verdicts.json): reply_pXX по ответам на ходы после рассадки, где
+// test/fixtures/engine/room-stage-verdicts.json): reply_pXX по ответам на ходы после рассадки, где
 // неотвеченный ход — плохой; errors по ответам HTTP и сессиям участников; правило комнат. Время и устойчивость ступени
 // ведёт движок, здесь — исход по её выборке `judged`.
 
@@ -153,7 +153,7 @@ export const NO_SLO_MIN_ANSWERS = 73
 /**
  * Сколько ответов нужно ступени, чтобы pass вообще был возможен, и какое SLO столько требует: наибольший minSample по
  * всем SLO без `workflows` и не о группах (у них минимум свой, по проходам) — перцентилю задержки (p95 — 73, p99 — 381) и доле ошибок (errors<1% — 381); без них 73.
- * То же правило — `verdict.MinAnswers` движка (корпус generator/engine/testdata/golden/min-answers.json).
+ * То же правило — `verdict.MinAnswers` движка (корпус test/fixtures/engine/min-answers.json).
  */
 export function stageMinAnswers(conditions: ReadonlyArray<SharedStopCondition> | undefined): {
   readonly answers: number
@@ -261,8 +261,8 @@ const samples = (hist: Histogram | undefined, missed: number | undefined): Sampl
   hist === undefined && missed === undefined ? undefined : { hist, missed: missed ?? 0 }
 
 /**
- * Откуда метрика SLO берёт замеры — одно место на все проверки (та же таблица — `metrics` в
- * generator/engine/internal/verdict). `unsentSlot` — тики без слота считаются её нарушениями; `lateness` — опоздание
+ * Откуда метрика SLO берёт замеры — одно место на все проверки (та же таблица
+ * у движка). `unsentSlot` — тики без слота считаются её нарушениями; `lateness` — опоздание
  * генератора могло увеличить замер (ответы WebSocket отсчитываются от своей отправки).
  */
 const METRICS: Readonly<
@@ -477,7 +477,7 @@ const plainRow = ({ label, outcome, good, n, target, level }: JudgedCondition): 
 
 /**
  * SLO задержки или первого события проваливается и с порогом, поднятым на опоздание генератора: столько генератор
- * мог добавить к каждому ответу, а задержка выше и этого. Тот же счёт — targetBound в generator/engine/internal/verdict.
+ * мог добавить к каждому ответу, а задержка выше и этого. Тот же счёт — у движка.
  */
 function targetBound(
   stage: SharedStageSummary,

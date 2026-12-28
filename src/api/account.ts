@@ -8,7 +8,6 @@ import { HttpError, randomToken } from "../http"
 import { presentProof } from "../proof"
 import { DEFAULT_MAX_CONCURRENT_RUNS, hardLimitsOf, regionAccess, rpsCeilingOf } from "../rules"
 import { staticEgressOf, staticEgressRegionsOf } from "../static-egress"
-import { engineOf } from "../engine-choice"
 import { presentTargetLimit, targetLimitsOf } from "../target-limits"
 import { Api } from "../../shared/api"
 import { balanceOf, presentListedRun } from "../runs"
@@ -56,7 +55,6 @@ export const AccountLive = HttpApiBuilder.group(Api, "account", (handlers) =>
             .limit(ACCOUNT_LIST_LIMIT),
         ])
         const hard = hardLimitsOf(env)
-        const engine = engineOf(env, key)
         const targetLimits = await targetLimitsOf(db, key.id)
         const activeRows = runRows.filter((run) => isActiveRun(run.status))
         const maxConcurrentRuns = key.maxConcurrentRuns ?? DEFAULT_MAX_CONCURRENT_RUNS
@@ -67,7 +65,7 @@ export const AccountLive = HttpApiBuilder.group(Api, "account", (handlers) =>
           allowed_hosts: key.allowedHosts,
           host_proof: presentProof(key.id),
           max_rps: key.maxRps,
-          single_run_max_rps: Math.min(key.maxRps, rpsCeilingOf(hard, engine), key.keyLimits?.maxRps ?? Infinity),
+          single_run_max_rps: Math.min(key.maxRps, rpsCeilingOf(hard), key.keyLimits?.maxRps ?? Infinity),
           max_duration_s: Math.min(key.maxDurationS, hard.maxDurationS),
           max_concurrent_runs: maxConcurrentRuns,
           ...presentFlags(key),
@@ -75,7 +73,8 @@ export const AccountLive = HttpApiBuilder.group(Api, "account", (handlers) =>
           ...(key.staticEgress === true
             ? { static_egress_regions: staticEgressRegionsOf(env), static_egress_addresses: staticEgressOf(env) }
             : {}),
-          ...(engine === "blood" ? { engine: "blood" as const } : {}),
+          // CLI 0.39.976–0.41 судят сценарий по этому полю.
+          engine: "blood" as const,
           ...(targetLimits.length === 0 ? {} : { target_limits: targetLimits.map(presentTargetLimit) }),
           region_access: regionAccess(env, key),
           ...presentRunLimits(key),

@@ -8,8 +8,7 @@ import { hasScope, type RequiredScope, type Scope } from "../../shared/scopes"
 import { grantOf } from "../schedules"
 import type { Origins } from "../origins"
 import { and, eq, isNull, lt, or } from "drizzle-orm"
-import { accessKeys, keyEngines, keyLimits, keys, type Db } from "../db"
-import { storedEngineOf } from "../engine-choice"
+import { accessKeys, keyLimits, keys, type Db } from "../db"
 import { storedLimitsOf } from "../key-limits"
 import type { Launcher } from "../fly"
 import type { ModelPort } from "../credits"
@@ -34,11 +33,10 @@ export type Key = KeyGrant & { id: string; label: string; access: AccessKeyInfo 
 
 async function accessKeyByHash(db: Db, keyHash: string) {
   const [row] = await db
-    .select({ access: accessKeys, account: keys, limits: keyLimits, engine: keyEngines })
+    .select({ access: accessKeys, account: keys, limits: keyLimits })
     .from(accessKeys)
     .innerJoin(keys, eq(keys.id, accessKeys.keyId))
     .leftJoin(keyLimits, eq(keyLimits.accessKeyId, accessKeys.id))
-    .leftJoin(keyEngines, eq(keyEngines.accessKeyId, accessKeys.id))
     .where(eq(accessKeys.keyHash, keyHash))
     .limit(1)
   return row
@@ -48,7 +46,7 @@ async function accessKeyByHash(db: Db, keyHash: string) {
 export async function findAccessKey(db: Db, secret: string) {
   const row = await accessKeyByHash(db, await sha256Hex(secret))
   if (row === undefined) return undefined
-  const { access, account, limits, engine } = row
+  const { access, account, limits } = row
   // Поля AccessKeyState — на верхнем уровне: authorize решает по самой находке.
   const state = {
     scopes: storedScopesOf(access.scopes),
@@ -56,7 +54,7 @@ export async function findAccessKey(db: Db, secret: string) {
     revokedAt: access.revokedAt,
     accountRevokedAt: account.revokedAt,
   }
-  return { ...state, access, account, limits: storedLimitsOf(limits), engine: storedEngineOf(engine), state }
+  return { ...state, access, account, limits: storedLimitsOf(limits), state }
 }
 
 export const deniedError = (denied: Denied): HttpError =>
@@ -97,13 +95,12 @@ async function keyOfSecret(
   const found = secret === null ? undefined : await findAccessKey(db, secret)
   const decided = authorize(found, now, required)
   if (Result.isFailure(decided)) throw deniedError(decided.failure)
-  const { access, account, limits, engine, state } = decided.success
+  const { access, account, limits, state } = decided.success
   // last_used_at ключа — и шаг «Подключение» пути кабинета (см. firstUsedOf в cabinet.ts).
   await touchAccessKey(db, access.id, now, defer)
   return {
     ...grantOf(account),
     keyLimits: limits,
-    engine,
     access: {
       id: access.id,
       label: access.label,

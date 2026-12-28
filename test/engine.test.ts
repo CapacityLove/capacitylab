@@ -90,16 +90,13 @@ describe("connections: per-iteration", () => {
     expect(fake.state.started.map((job) => job.guest?.cpus)).toEqual([1, 2, 4])
   })
 
-  it("сверх машины, сверх портов и сверх static egress — отказ до списания", async () => {
+  it("сверх машины — вторая с согласия; сверх static egress — отказ; без списания", async () => {
     const fake = fakeLauncher()
     const { key, key_id } = await issueKey(fake, { max_rps: 1000 })
     const go = env
 
     const overMachine = await start(fake, key, "pi-400", withConnections("per-iteration", { rps: 400 }), go)
-    expect([overMachine.status, overMachine.body.error.code]).toEqual([422, "engine_rate_over_limit"])
-    // 1 100 it/s × 60 s TIME_WAIT > 64 512 портов — до потолка частоты ключа.
-    const overPorts = await start(fake, key, "pi-1100", withConnections("per-iteration", { rps: 1100 }), go)
-    expect([overPorts.status, overPorts.body.error.code]).toEqual([422, "ports_over_limit"])
+    expect([overMachine.status, overMachine.body.error.code]).toEqual([422, "consent_required"])
     expect(await balanceOf(key_id)).toBe(10)
 
     const egress = await issueKey(fake, { max_rps: 1000, static_egress: true })

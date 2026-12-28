@@ -59,23 +59,17 @@ export const listOf = (value: string | undefined): string[] =>
     .map((part) => part.trim())
     .filter(Boolean)
 
-/** Пулы из переменных Worker: движка по умолчанию и, если у сервиса есть образ Blood, его собственный. */
+/** Пул из переменных Worker. */
 export const poolEntriesOf = (env: {
   FLY_IMAGE: string
   FLY_WARM_POOL?: string
-  BLOOD_IMAGE?: string
-  BLOOD_WARM_POOL?: string
   FLY_REGIONS: string
   AGENT_REGIONS?: string
 }): PoolEntry[] =>
-  [
-    { image: env.FLY_IMAGE, pool: env.FLY_WARM_POOL },
-    { image: env.BLOOD_IMAGE ?? "", pool: env.BLOOD_WARM_POOL },
-  ].flatMap(({ image, pool }) =>
-    image === ""
-      ? []
-      : parseWarmPool(pool, listOf(env.FLY_REGIONS), listOf(env.AGENT_REGIONS)).map((entry) => ({ ...entry, image })),
-  )
+  parseWarmPool(env.FLY_WARM_POOL, listOf(env.FLY_REGIONS), listOf(env.AGENT_REGIONS)).map((entry) => ({
+    ...entry,
+    image: env.FLY_IMAGE,
+  }))
 
 export type WarmClaim = { readonly machineId: string; readonly version: string | null }
 

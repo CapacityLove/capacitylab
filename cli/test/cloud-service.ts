@@ -1,5 +1,5 @@
-// A service that knows the key's engine, for the tests of `run`: what the command asked for and what it sent.
-export const me = (engine?: "blood") => ({
+// A service for the tests of `run`: what the command asked for and what it sent.
+export const me = () => ({
   key_id: "key_1",
   label: "ci",
   balance: 1200,
@@ -15,7 +15,7 @@ export const me = (engine?: "blood") => ({
   single_run_max_rps: 100,
   static_egress: false,
   private_reports: false,
-  ...(engine === undefined ? {} : { engine }),
+  engine: "blood",
   target_limits: [{ host: "shop.example.com", max_request_rate: 45_000, expires_at: "2027-01-31T00:00:00.000Z" }],
   max_request_bytes: 2_097_152,
   max_workflows: 32,
@@ -30,7 +30,7 @@ export const me = (engine?: "blood") => ({
 })
 
 /** Run `command` against the service. */
-export async function cloudService(engine: "blood" | undefined, command: string[]) {
+export async function cloudService(command: string[]) {
   const asked: string[] = []
   const bodies: Array<Record<string, any>> = []
   const server = Bun.serve({
@@ -38,7 +38,7 @@ export async function cloudService(engine: "blood" | undefined, command: string[
     async fetch(request) {
       const { pathname, origin } = new URL(request.url)
       asked.push(`${request.method} ${pathname}`)
-      if (pathname === "/me") return Response.json(me(engine))
+      if (pathname === "/me") return Response.json(me())
       if (request.method !== "POST" || pathname !== "/runs")
         return Response.json({ error: { code: "not_found", message: "not found" } }, { status: 404 })
       bodies.push((await request.json()) as Record<string, any>)

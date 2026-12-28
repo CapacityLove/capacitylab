@@ -1,12 +1,12 @@
 // Схема входов workflow: check принимает ровно то, что исполняет движок (#750). Корпус общий с
-// generator/engine/internal/workflow/schema_test.go.
+// движком (blood-loadgen).
 import { describe, expect, test } from "bun:test"
 import {
   inputSchemaConstraints,
   workflowInputSchemaHasConstraints,
   workflowInputSchemaIssues,
 } from "../contracts/workflow-input-schema.js"
-import corpus from "../../generator/engine/testdata/golden/input-schema.json"
+import corpus from "../../test/fixtures/engine/input-schema.json"
 
 const rootOf = (schema: unknown, defs?: unknown) => ({
   type: "object",

@@ -18,7 +18,6 @@ import {
   USER_STATE_BYTES,
   type EngineLoad,
 } from "./generator-size"
-import { CLOUD_ENGINE, ENGINES, type Engine, type EngineId } from "./requirements"
 import { roleEntries, roleSeconds } from "./plan-roles"
 import { readySeconds } from "./program/ready"
 import { gatherRefusal, hasGathers } from "./gather"
@@ -103,7 +102,7 @@ export type AnalyzedSpec = {
   startWaitS?: number
   /** Больше одной машины: столько с равными долями плана в одном регионе (distributed.many-machines, media-machines). */
   machines?: Machines
-  /** По какой таблице и какого размера машина; нет — Go и наименьшая, которой хватает. */
+  /** Какого размера машина; нет — наименьшая, которой хватает. */
   sizing?: Sizing
 }
 
@@ -500,8 +499,6 @@ export type AdmitOptions = {
   readonly staticEgress?: boolean
   /** Регион прогона и сколько соединений к одному адресу цели держат все его постоянные адреса; нет — предел одного адреса. */
   readonly staticAddresses?: { readonly region: string; readonly maxConnections: number } | undefined
-  /** Движок, который исполнит прогон: нагрузку по машинам делит только Blood, Go делит тики пачками. */
-  readonly engine?: EngineId
   /** Сколько машин попросили (`machines`); нет — наименьшее число. */
   readonly machines?: number | undefined
   /** Сколько машин на прогон разрешено ключу; нет — умолчание нового ключа. */
@@ -513,12 +510,7 @@ export type AdmitOptions = {
 }
 
 /** Почему этот план целиком на одной машине; undefined — делится. */
-function wholeReason(
-  plan: LoadPlan,
-  { engine = CLOUD_ENGINE, staticEgress = false, regions = false }: AdmitOptions,
-): string | undefined {
-  const { name, capabilities }: Engine = ENGINES[engine]
-  if (!capabilities.includes("distributed.split")) return `${name.toLowerCase()} sends a region's load from one machine`
+function wholeReason(plan: LoadPlan, { staticEgress = false, regions = false }: AdmitOptions): string | undefined {
   if (regions) return "a run from several regions has one machine in each"
   if (staticEgress) return "a key with a static egress IP runs from one machine"
   if (plan.workflows.some(({ arrivals }) => arrivals.kind === "closed")) return "a closed model runs on one machine"
@@ -537,7 +529,7 @@ function wholeReason(
  * адреса — на весь прогон: адрес у машин общий.
  */
 function admitEngine(plan: LoadPlan, options: AdmitOptions): EngineLoad & { machines?: Machines } {
-  const { staticEgress = false, engine = CLOUD_ENGINE, maxMachines: most = RUN_LIMITS.machines.default } = options
+  const { staticEgress = false, maxMachines: most = RUN_LIMITS.machines.default } = options
   const { load: base, inFlight: allInFlight, heldPortRate: allHeldPortRate } = engineLoadOf(plan)
   const media = mediaMembersOf(plan)
   const video = media === 0 ? { members: 0, streams: 0 } : mediaVideoOf(plan)
@@ -562,11 +554,11 @@ function admitEngine(plan: LoadPlan, options: AdmitOptions): EngineLoad & { mach
     if (base.sessions * share > ENGINE_MAX_SESSIONS) return "sessions"
     if (allHeldPortRate * share * TIME_WAIT_S > EPHEMERAL_PORTS) return "ports"
     const machineLoad = scale === 1 ? loadAt(n) : shareOf(loadAt(n), scale)
-    if (engineCpusOrNone(machineLoad, engine) !== undefined) return undefined
+    if (engineCpusOrNone(machineLoad) !== undefined) return undefined
     const { dataBytes: _tables, userBytes: _users, ...withoutData } = machineLoad
-    if (engineCpusOrNone(withoutData, engine) !== undefined) return "memory"
+    if (engineCpusOrNone(withoutData) !== undefined) return "memory"
     if (machineLoad.perIterationRate > machineLoad.requestRate / 2) return "connections"
-    return engineCpusOrNone({ ...machineLoad, sessions: 0 }, engine) === undefined ? "requests" : "sessions"
+    return engineCpusOrNone({ ...machineLoad, sessions: 0 }) === undefined ? "requests" : "sessions"
   }
 
   const whole = wholeReason(plan, options)
@@ -590,7 +582,7 @@ function admitEngine(plan: LoadPlan, options: AdmitOptions): EngineLoad & { mach
     const over = overAt(count)
     // Таблицы на машины не делятся: отказ о памяти ниже называет, что убрать.
     if (over !== undefined && over !== "memory")
-      throw machinesOverLimit(plan, engine, over, most, (scale) => overAt(most, scale) === undefined)
+      throw machinesOverLimit(plan, over, most, (scale) => overAt(most, scale) === undefined)
   }
   if (options.machines !== undefined && asked < count)
     throw overLimit(
@@ -617,7 +609,7 @@ function admitEngine(plan: LoadPlan, options: AdmitOptions): EngineLoad & { mach
       `connections.channels ${channels} is less than one for each of ${count} machines: raise it or run on fewer`,
     )
   const machineLoad = loadAt(count)
-  // Go меряет план целиком, даже когда медиа идёт на нескольких машинах: оценка строже, чем нужно.
+  // План, который не делится, меряется целиком, даже когда медиа идёт на нескольких машинах: оценка строже, чем нужно.
   const share = whole === undefined ? 1 / count : 1
   const inFlight = allInFlight * share
   const heldPortRate = Math.ceil(allHeldPortRate * share)
@@ -677,8 +669,8 @@ function admitEngine(plan: LoadPlan, options: AdmitOptions): EngineLoad & { mach
   const { dataBytes = 0, userBytes = 0, ...withoutData } = machineLoad
   if (
     dataBytes + userBytes > 0 &&
-    engineCpusOrNone(machineLoad, engine) === undefined &&
-    engineCpusOrNone(withoutData, engine) !== undefined
+    engineCpusOrNone(machineLoad) === undefined &&
+    engineCpusOrNone(withoutData) !== undefined
   ) {
     const cached = plan.workflows.some(({ cache }) => cache !== undefined)
     const state = `the state of the users ${dataBytes === 0 ? "takes " : ""}${Math.ceil(userBytes / 2 ** 20)} MiB (${USER_STATE_BYTES / 1024} KiB each${cached ? `, a browser cache up to ${BROWSER_CACHE_BYTES / 2 ** 20} MiB` : ""})`
@@ -700,16 +692,16 @@ function admitEngine(plan: LoadPlan, options: AdmitOptions): EngineLoad & { mach
       { max_data_bytes: DATA_BYTES_MAX },
     )
   }
-  if (engineCpusOrNone(machineLoad, engine) === undefined) {
+  if (engineCpusOrNone(machineLoad) === undefined) {
     throw overLimit(
       "engine_rate_over_limit",
-      `The run needs more than one generator machine sends: ${load.perIterationRate} new connections/s (at most ${PER_ITERATION_MAX[4]}), ${load.requestRate} requests/s in all (at most ${requestCapacityOf(engine)} over shared connections), ${load.sessions} sessions. Lower the rate or use shared connections.`,
-      { max_per_iteration_rate: PER_ITERATION_MAX[4], max_request_rate: requestCapacityOf(engine) },
+      `The run needs more than one generator machine sends: ${load.perIterationRate} new connections/s (at most ${PER_ITERATION_MAX[4]}), ${load.requestRate} requests/s in all (at most ${requestCapacityOf()} over shared connections), ${load.sessions} sessions. Lower the rate or use shared connections.`,
+      { max_per_iteration_rate: PER_ITERATION_MAX[4], max_request_rate: requestCapacityOf() },
     )
   }
   // У регионов доли разные: размер каждой машины сверяет сервис.
   if (options.regions !== true) {
-    const small = machineSizeRefusal(machineLoad, { engine, cpus: options.machineSize })
+    const small = machineSizeRefusal(machineLoad, { cpus: options.machineSize })
     if (small !== undefined) throw overLimit("machine_too_small", small.message, small.details)
   }
   return { ...load, ...(count === 1 ? {} : { machines: { count, load: machineLoad, limitedBy } }) }
@@ -729,7 +721,6 @@ const LIMIT_NAMES: Record<MachineLimit, string> = {
 /** Нагрузке мало и восьми машин: назвать наибольшую частоту, которая помещается. */
 function machinesOverLimit(
   plan: LoadPlan,
-  engine: EngineId,
   over: MachineLimit,
   most: number,
   fits: (scale: number) => boolean,
@@ -745,7 +736,7 @@ function machinesOverLimit(
   const largest = Math.floor(rate * low)
   return overLimit(
     "machines_over_limit",
-    `The run needs more than ${most} generator machines, and ${mostMachines(most)}: ${LIMIT_NAMES[over]} do not fit. The highest rate ${most} machines carry for this scenario is ${largest} iterations/s${CAPACITY_ESTIMATED[engine] ? " (by an estimate of the engine's capacity)" : ""}. Lower the rate${raiseMachines(most)}.`,
+    `The run needs more than ${most} generator machines, and ${mostMachines(most)}: ${LIMIT_NAMES[over]} do not fit. The highest rate ${most} machines carry for this scenario is ${largest} iterations/s${CAPACITY_ESTIMATED ? " (by an estimate of the engine's capacity)" : ""}. Lower the rate${raiseMachines(most)}.`,
     { max_machines: most, max_rate: largest, limited_by: over },
   )
 }
@@ -771,15 +762,14 @@ export const partPrice = (
 export function machineQuote(analyzed: AnalyzedSpec) {
   const machines = analyzed.smoke ? 1 : (analyzed.machines?.count ?? 1)
   const load = machines === 1 ? analyzed.engine : analyzed.machines!.load
-  const sizing = analyzed.sizing ?? { engine: CLOUD_ENGINE }
-  const cpus = sizeFor(load, sizing)
+  const cpus = sizeFor(load, analyzed.sizing)
   return {
     machines,
     cpus,
     creditsPerMinute: machines * cpus,
     price: machines * partPrice(analyzed, cpus),
     requestRate: analyzed.engine.requestRate,
-    capacity: capacityLimit(load, cpus, sizing.engine),
+    capacity: capacityLimit(load, cpus),
     ...(machines === 1 ? {} : { limitedBy: analyzed.machines!.limitedBy }),
   }
 }
@@ -872,9 +862,6 @@ function admittedPlan(plan: LoadPlan, options: AdmitOptions): AnalyzedSpec {
     ...(drainS > 0 ? { drainS } : {}),
     ...(machines === undefined ? {} : { machines }),
     ...(plan.start === undefined ? {} : { startWaitS: plan.start.max_wait_s }),
-    sizing: {
-      engine: options.engine ?? CLOUD_ENGINE,
-      ...(options.machineSize === undefined ? {} : { cpus: options.machineSize }),
-    },
+    ...(options.machineSize === undefined ? {} : { sizing: { cpus: options.machineSize } }),
   }
 }

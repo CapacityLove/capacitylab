@@ -5,7 +5,6 @@ import { and, eq } from "drizzle-orm"
 import type { AnalyzedSpec } from "../shared/admission"
 import { roomSearchToOf } from "../shared/engine-load"
 import { onAllRequests, type LoadPlan } from "../shared/load-plan"
-import { CLOUD_ENGINE, type EngineId } from "../shared/requirements"
 import { targetLimits, type Db, type TargetLimitRow } from "./db"
 import { HttpError } from "./http"
 import { OPEN_ITERATION_RATE, OPEN_REQUEST_RATE } from "./rules"
@@ -55,15 +54,13 @@ const stopsOnErrors = (plan: Pick<LoadPlan, "stopConditions">): boolean =>
 export function highRateRefusal(run: {
   plan: Pick<LoadPlan, "search" | "workflows" | "targets" | "targetPools" | "allowHosts" | "stopConditions">
   analyzed: AnalyzedSpec
-  engine: EngineId
   machines: number
   price: number
   maxPrice: number | undefined
   limits: ReadonlyArray<TargetLimit>
   endsAt: number
 }): HttpError | undefined {
-  const { plan, analyzed, engine, machines, price, limits, endsAt } = run
-  if (engine === CLOUD_ENGINE) return undefined
+  const { plan, analyzed, machines, price, limits, endsAt } = run
   const rate = analyzed.engine.requestRate
   if (isHighRate(plan, analyzed)) {
     for (const host of loadedHostsOf(plan)) {
@@ -90,7 +87,8 @@ export function highRateRefusal(run: {
         `A run over ${OPEN_ITERATION_RATE} iterations/s or ${OPEN_REQUEST_RATE} requests/s needs a stop condition on errors, e.g. stop: {when: [{errors: 5%}]}. Nothing was charged.`,
       )
   }
-  if (machines > 1 && run.maxPrice === undefined)
+  // Комнаты медиа делились по машинам и раньше, без согласия: его спрашивают только за деление по частоте.
+  if (machines > 1 && analyzed.machines?.limitedBy !== "media" && run.maxPrice === undefined)
     return new HttpError(
       422,
       "consent_required",

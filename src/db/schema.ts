@@ -88,10 +88,10 @@ export const keyLimits = sqliteTable("key_limits", {
 
 export type KeyLimitsRow = typeof keyLimits.$inferSelect
 
-/** Ключи доступа, которым оператор включил другой движок (src/engine-choice.ts). Нет строки — движок по умолчанию. */
+/** Выбор движка на ключ, пока их было два. Таблицу никто не читает; она остаётся, чтобы откат сервиса на прежнюю версию работал. */
 export const keyEngines = sqliteTable("key_engines", {
   accessKeyId: text("access_key_id").primaryKey(),
-  engine: text("engine", { enum: ["blood"] }).notNull(),
+  engine: text("engine", { enum: ["go", "blood"] }).notNull(),
   setAt: integer("set_at").notNull(),
 })
 

@@ -6,10 +6,7 @@ import { printCloudRun } from "../commands/print.js"
 import { liveStageLine } from "../../shared/analysis/search-answer.js"
 
 const sample = JSON.parse(
-  readFileSync(
-    new URL("../../generator/engine/internal/summary/testdata/summary2-sample.json", import.meta.url).pathname,
-    "utf8",
-  ),
+  readFileSync(new URL("../../test/fixtures/engine/summary2-sample.json", import.meta.url).pathname, "utf8"),
 )
 
 const search = {

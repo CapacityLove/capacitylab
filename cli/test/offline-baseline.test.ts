@@ -13,10 +13,7 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 // The engine's own sample summary: a staircase with histograms, stopped on its SLO.
 const sample: CloudRunSummary = JSON.parse(
-  readFileSync(
-    new URL("../../generator/engine/internal/summary/testdata/summary2-sample.json", import.meta.url),
-    "utf8",
-  ),
+  readFileSync(new URL("../../test/fixtures/engine/summary2-sample.json", import.meta.url), "utf8"),
 )
 const { slo_stop: _stop, stages: _stages, ...steady } = sample
 const createdAt = Date.parse("2026-12-20T12:00:00.000Z")

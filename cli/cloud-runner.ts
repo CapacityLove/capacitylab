@@ -1265,7 +1265,7 @@ export function describeListedRun(run: CloudRunState): string {
   return `${when}${run.id}  ${run.status}${outcome}${own}${name}${target?.origin ? `  ${target.origin}` : ""}${load}${result}${tags}${run.report_url ? `  ${run.report_url}` : ""}`
 }
 
-/** How long `stop` waits for a run on the Go engine to close its summary (`stopping` → `stopped`). */
+/** How long `stop` waits for a run to close its summary (`stopping` → `stopped`). */
 const STOP_WAIT_MS = 30_000
 /** How long a stop waits for the summary: the grace and what a stop without one waits. */
 export const stopWaitMs = (graceS: number | undefined): number => STOP_WAIT_MS + (graceS ?? 0) * 1000
@@ -1286,7 +1286,7 @@ const stopRetryPolicy = (
 })
 
 /**
- * Stop a run. A run on the Go engine first answers `stopping` while its machines close the summary
+ * Stop a run. A run first answers `stopping` while its machines close the summary
  * (up to ~25 s on the service): wait for the terminal status, up to `stopWaitMs`, and return it.
  */
 export const stopCloudRun = Effect.fn("CloudRunner.stopCloudRun")(function* (

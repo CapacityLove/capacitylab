@@ -4,7 +4,6 @@ import { resolve } from "node:path"
 import { Effect, Redacted } from "effect"
 import { Argument, Command, Flag } from "effect/cli"
 import { parseEnvFile } from "../secrets.js"
-import { CLOUD_ENGINE, ENGINES, type EngineId } from "../../shared/requirements.js"
 import { optional, secretsFile, text, toggle } from "../run-options.js"
 import { apiUrlOf, DEFAULT_CLOUD_API_URL } from "../cloud-runner.js"
 import { credentialsPath, readCredentials, sameApi } from "../credentials.js"
@@ -64,13 +63,8 @@ export const afterRunFlags = {
 }
 export type AfterRunFlags = Command.Command.Config.Infer<typeof afterRunFlags>
 
-/** The engine a scenario is checked and compiled for; a cloud run always takes the cloud one. */
-export const engineFlag = Flag.Literals("engine", Object.keys(ENGINES) as readonly EngineId[]).pipe(
-  Flag.withDescription(
-    "The generator engine to check the scenario against: go runs in the cloud, blood locally and for the keys it was turned on for",
-  ),
-  Flag.withDefault(CLOUD_ENGINE),
-)
+/** There was a choice of engines once: scripts that still name this one keep working. */
+export const engineFlag = Flag.Literals("engine", ["blood"]).pipe(Flag.optional, Flag.withHidden)
 
 export const summaryFlag = text("summary", "<path>", "Write the JSON summary to this file")
 export const runIdArgument = Argument.String("run-id").pipe(

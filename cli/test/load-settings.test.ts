@@ -209,7 +209,7 @@ test("запись в таблицах доводит настройку от LO
   expect(plan.insecureSkipTLSVerify).toBe(true)
   expect(plan.requires).toEqual(["probe.insecure", "probe.timeout"])
   expect(planRefusals(Result.getOrThrow(folder(parts)))).toEqual([
-    "unsupported_capability: The cloud engine does not support what this scenario uses: probe.insecure, probe.timeout (step charge)",
+    "unsupported_capability: The engine does not support what this scenario uses: probe.insecure, probe.timeout (step charge)",
   ])
 })
 
@@ -298,7 +298,12 @@ test("connections: режим, сброс и PROXY доходят до план�
     close: "reset",
     proxyProtocol: { version: 2, source: "203.0.113.7" },
   })
-  expect(plan.requires).toEqual(["http.connection-per-request", "tls-net.proxy-protocol", "tls-net.socket-options"])
+  expect(plan.requires).toEqual([
+    "cli.preview-features",
+    "http.connection-per-request",
+    "tls-net.proxy-protocol",
+    "tls-net.socket-options",
+  ])
   const same = planOf({ document: "  connections: {mode: shared, close: fin}" })
   expect([same.workflows[0]!.connections, same.workflows[0]!.sockets, same.requires]).toEqual([
     undefined,

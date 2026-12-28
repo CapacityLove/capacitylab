@@ -37,16 +37,16 @@ const average = (...steps: object[]) => {
 }
 
 test("4 и 6 запросов поровну: 500 запросов/с — 100 итераций/с", () => {
-  const built = Result.getOrThrow(compile(parts(), { requestsPerSecond: 500, durationSeconds: 600, engine: "blood" }))
+  const built = Result.getOrThrow(compile(parts(), { requestsPerSecond: 500, durationSeconds: 600 }))
   expect(built.plan.workflows.map(({ id, phases }) => [id, phases[0]!.rateMilli])).toEqual([
     ["buy", 50_000],
     ["browse", 50_000],
   ])
   expect(built.plan.requestRateMilli).toBe(500_000)
   expect(built.plan.requires).toContain("load-model.rate-in-requests")
-  const forecast = forecastOf(built.plan, { engine: "blood" })
+  const forecast = forecastOf(built.plan)
   expect(forecast).toMatchObject({ peak_iterations_per_s: 100, iterations: 60_000, requests: 300_000, bytes_in: null })
-  const quote = Result.getOrThrow(quoteOf(built.plan, { engine: "blood" }))
+  const quote = Result.getOrThrow(quoteOf(built.plan))
   expect([forecast.machines, forecast.price]).toEqual([quote.machines, quote.price])
 })
 

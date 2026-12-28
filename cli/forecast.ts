@@ -24,7 +24,11 @@ function requestBytes(plan: LoadPlan, id: string): number {
 }
 
 /** `averages` — запросов в итерации, где их назвал автор (`requestsPerIteration`). */
-export function forecastOf(plan: LoadPlan, options: AdmitOptions, averages: Readonly<Record<string, number>> = {}) {
+export function forecastOf(
+  plan: LoadPlan,
+  options: AdmitOptions = {},
+  averages: Readonly<Record<string, number>> = {},
+) {
   const load = plan.workflows.filter(({ role }) => role === "load")
   const open = load.every(({ arrivals }) => arrivals.kind === "open")
   const operations = new Map(load.map((workflow) => [workflow.id, averageRequests(workflow.program)]))

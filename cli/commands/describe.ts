@@ -43,8 +43,7 @@ export const describe = Command.make(
     const { target: known } = withEnvironment(whole, flags)
     const target =
       known.length > 0 ? known : Object.entries(estimateTargets(whole)).map(([name, url]) => `${name}=${url}`)
-    // Which engine runs it is a question for `check`: words are the same for both.
-    const { compiled, folder, profile } = yield* compileFolder(whole, { ...flags, target }, "blood")
+    const { compiled, folder, profile } = yield* compileFolder(whole, { ...flags, target })
     const shared = price
       ? yield* shareCloudPlan({
           ...(yield* connect(connection)),

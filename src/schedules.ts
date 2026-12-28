@@ -8,7 +8,6 @@ import {
   accessKeys,
   chargedRun,
   dbOf,
-  keyEngines,
   keyLimits,
   keys,
   runs,
@@ -38,7 +37,6 @@ import {
   requireMaxPrice,
   runWindowMs,
 } from "./run-launch"
-import { engineOf, storedEngineOf } from "./engine-choice"
 import { requireEverAffordable, storedLimitsOf, type KeyLimits } from "./key-limits"
 import { instantOf, type RunRequest } from "./schema"
 import type { LoadPlan } from "../shared/load-plan"
@@ -310,10 +308,9 @@ export async function scheduleRun(input: ScheduleInput): Promise<{ kind: "now" }
   const plain = withoutSchedule(request)
   await requireExpectedPlan(plain)
   const shares = planRegions(plain, env, key)
-  const engine = engineOf(env, key, shares)
-  const { unlistedOrigins: _unlisted, ...analyzed } = admit(plain, key, input.hard, engine)
+  const { unlistedOrigins: _unlisted, ...analyzed } = admit(plain, key, input.hard)
   // Прогон, который не делится на несколько машин, — отказ сейчас, а не ночью при запуске.
-  const machines = machinesOf(env, analyzed, shares, plain.spec, engine)
+  const machines = machinesOf(env, analyzed, shares, plain.spec)
   // Окно должно вместить весь прогон с запуском генератора и минутой на завершение — как при старте.
   // Программа целиком: условия остановки, лимиты региона и ключа на худшей частоте, кредиты, окно.
   const programPlan =
@@ -335,7 +332,7 @@ export async function scheduleRun(input: ScheduleInput): Promise<{ kind: "now" }
   // У программы — цена всех шагов на худшей частоте: иначе она остановится посреди ночи без кредита.
   const price = programPlan?.price ?? machines.price
   requireMaxPrice(request, price)
-  await requireHighRateAllowed(db, request, key, engine, {
+  await requireHighRateAllowed(db, request, key, {
     analyzed,
     machines: machines.machines,
     price,
@@ -585,20 +582,17 @@ async function launchOne(
     return refused("key_revoked", "The key was revoked before the start.")
   }
   let limits: KeyLimits | null = null
-  let engine: KeyGrant["engine"]
   // Ключ, которым поставлен запуск (и шаг программы), должен быть годен к start_at: истёкший или
   // отозванный — отказ сразу, без повторов и списаний. Запуски до scoped-keys ключа не помнят.
   if (row.accessKeyId !== null) {
     const [found] = await db
-      .select({ access: accessKeys, limits: keyLimits, engine: keyEngines })
+      .select({ access: accessKeys, limits: keyLimits })
       .from(accessKeys)
       .leftJoin(keyLimits, eq(keyLimits.accessKeyId, accessKeys.id))
-      .leftJoin(keyEngines, eq(keyEngines.accessKeyId, accessKeys.id))
       .where(eq(accessKeys.id, row.accessKeyId))
       .limit(1)
     const access = found?.access
     limits = storedLimitsOf(found?.limits)
-    engine = storedEngineOf(found?.engine)
     const decided = authorize(
       access === undefined
         ? undefined
@@ -629,7 +623,6 @@ async function launchOne(
       key: {
         ...grantOf(keyRow),
         keyLimits: limits,
-        engine,
         access: row.accessKeyId === null ? null : { id: row.accessKeyId },
       },
       hard,

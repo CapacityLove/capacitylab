@@ -18,8 +18,7 @@ import {
   wireBodyOf,
 } from "./helpers"
 
-const BLOOD = "registry.fly.io/capacitylab-gen:blood-0.4.0"
-const ON = { ...env, BLOOD_IMAGE: BLOOD } as unknown as Env
+const ON = env as unknown as Env
 
 const ports = { ...coordinatorPorts }
 afterEach(() => void Object.assign(coordinatorPorts, ports))
@@ -180,10 +179,8 @@ it("окно испытаний проверяет команда старта: 
   expect((await call(fake, "POST", `/runs/${id}/start`, { token: key })).status).toBe(200)
 })
 
-it("отказы: движок Go не умеет ждать, прогон без armed не ждёт, срок от 30 до 600 с", async () => {
+it("отказы: прогон без armed не ждёт, срок от 30 до 600 с", async () => {
   const fake = fakeLauncher()
-  const go = await launch(fake, {}, "go")
-  expect([go.run.status, go.run.body.error.code]).toEqual([422, "unsupported_capability"])
   const plain = await launch(fake, { armed: undefined })
   expect(plain.run.status).toBe(202)
   const start = await call(fake, "POST", `/runs/${plain.run.body.id}/start`, { token: plain.key })

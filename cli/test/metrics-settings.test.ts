@@ -55,7 +55,7 @@ describe("serverTiming", () => {
 
 /** Отказ `check`: папка читается, план не сходится. */
 const checkRefusal = (parts: Parameters<typeof flowPlan>[0]) =>
-  planRefusals(Result.getOrThrow(flowFolder(parts)), "blood").join("\n")
+  planRefusals(Result.getOrThrow(flowFolder(parts))).join("\n")
 const stepsOf = (parts: Parameters<typeof flowPlan>[0]) => flowPlan(parts).workflows[0]!.program.steps
 
 describe("labels", () => {

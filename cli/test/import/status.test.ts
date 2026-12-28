@@ -14,7 +14,7 @@ const REPORT = "LOAD/.import-report.json"
 test("запись закрыта, когда её шаги включены или удалены, а решение записано", () => {
   const dir = temporary()
   expect(cli(dir, "import", JMX, "--out", "LOAD", "--report", REPORT).out).toContain("import-status LOAD")
-  expect(cli(dir, "check", "LOAD", "--engine", "blood").code).toBe(0)
+  expect(cli(dir, "check", "LOAD").code).toBe(0)
 
   const before = cli(dir, "import-status", "LOAD", "--json")
   expect(before.code).toBe(2)
@@ -35,7 +35,7 @@ test("запись закрыта, когда её шаги включены и�
   for (const workflow of document.workflows)
     workflow.steps = workflow.steps.filter((step: any) => step["x-capacitylab-load"]?.disabled === undefined)
   writeFileSync(file, stringify(document))
-  expect(cli(dir, "check", "LOAD", "--engine", "blood").code).toBe(0)
+  expect(cli(dir, "check", "LOAD").code).toBe(0)
   // Удалить мало: решение должно быть записано.
   expect(cli(dir, "import-status", "LOAD").code).toBe(2)
   let last = 2
@@ -43,7 +43,7 @@ test("запись закрыта, когда её шаги включены и�
     if (ask) last = cli(dir, "import-status", "LOAD", "--resolve", String(number), "--reason", "Ann: dropped").code
   expect(last).toBe(0)
   expect(JSON.parse(readFileSync(join(dir, REPORT), "utf8")).resolutions).toHaveLength(asked)
-  expect(cli(dir, "check", "LOAD", "--engine", "blood").code).toBe(0)
+  expect(cli(dir, "check", "LOAD").code).toBe(0)
 }, 60_000)
 
 test("чужой текст — между метками, невидимые знаки видны", () => {

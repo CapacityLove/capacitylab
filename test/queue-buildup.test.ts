@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import queueBuildup from "../generator/engine/testdata/golden/queue-buildup.json"
+import queueBuildup from "./fixtures/engine/queue-buildup.json"
 import { detectQueueBuildup } from "../shared/analysis/analytics"
 
 describe("queue buildup golden corpus (Go ↔ TS)", () => {

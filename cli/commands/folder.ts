@@ -28,6 +28,7 @@ import { CLIENT_ENV, DEFAULT_APPLICATION, ignoreClientEnv, initLoadFolder } from
 import {
   type CompiledExecutionSpec,
   compileExecutionSpec,
+  cloudRefusal,
   engineRefusal,
   estimateTargets,
   planRefusals,
@@ -87,7 +88,7 @@ import {
 } from "../run-options.js"
 import { literalSecretWarning } from "../literal-secrets.js"
 import { unsafeIntegerWarning } from "../unsafe-integers.js"
-import { CLOUD_ENGINE, ENGINES, type Engine, type EngineId } from "../../shared/requirements.js"
+import { CLOUD_ENGINE, ENGINE, type Engine } from "../../shared/requirements.js"
 import { multiMachineRefusal } from "../../shared/multi-machine.js"
 import { manyMachinesWarnings } from "../machines.js"
 import { forecastLines, forecastOf } from "../forecast.js"
@@ -160,7 +161,7 @@ export const readFolder = Effect.fnUntraced(function* (
 export const compileFolder = Effect.fnUntraced(function* (
   whole: ParsedLoadFolder,
   given: CompileFlags,
-  engine: EngineId = CLOUD_ENGINE,
+  engine: Engine = ENGINE,
 ) {
   const flags = withEnvironment(whole, given)
   let profile: RunProfile | undefined
@@ -183,17 +184,17 @@ export const compileFolder = Effect.fnUntraced(function* (
     selectWorkflows(whole, yield* usage(buildCompileOptions(flags, profile)), flags.workflow, flags),
   )
   const { folder, options } = selected
-  const compiledResult = compileExecutionSpec(folder, { ...options, engine })
+  const compiledResult = compileExecutionSpec(folder, options)
   if (Result.isFailure(compiledResult)) {
     return yield* new CompileSpecError({ message: compiledResult.failure })
   }
   const unsupported = engineRefusal(compiledResult.success.plan, engine)
   if (unsupported !== undefined) return yield* new CompileSpecError({ message: unsupported })
-  return { profile, options: { ...options, engine }, folder, partial: selected.tag, compiled: compiledResult.success }
+  return { profile, options, folder, partial: selected.tag, compiled: compiledResult.success }
 })
 
 /** What the run of these flags takes: printed when they name a load, always in `--json`. Any target counts the same. */
-const printForecast = Effect.fnUntraced(function* (folder: ParsedLoadFolder, given: CompileFlags, engine: EngineId) {
+const printForecast = Effect.fnUntraced(function* (folder: ParsedLoadFolder, given: CompileFlags) {
   const asked = given.profile !== undefined || hasSchedule(given)
   if (given.smoke || given.debug !== undefined || (!asked && !jsonOutput())) return
   const { target } = withEnvironment(folder, given)
@@ -201,10 +202,10 @@ const printForecast = Effect.fnUntraced(function* (folder: ParsedLoadFolder, giv
     target.length > 0
       ? given
       : { ...given, target: Object.entries(estimateTargets(folder)).map(([name, url]) => `${name}=${url}`) }
-  const built = yield* Effect.result(compileFolder(folder, flags, engine))
+  const built = yield* Effect.result(compileFolder(folder, flags))
   if (Result.isFailure(built)) return asked ? yield* built.failure : undefined
   const { compiled, options, folder: part } = built.success
-  const forecast = forecastOf(compiled.plan, { engine, machineSize: folder.machineSize }, options.requestAverages)
+  const forecast = forecastOf(compiled.plan, { machineSize: folder.machineSize }, options.requestAverages)
   addData({ forecast })
   if (asked) for (const line of forecastLines(forecast, part.workload.mix)) console.log(line)
 })
@@ -374,7 +375,7 @@ type LiveInput = Readonly<{
 /** Everything a single pass needs: the compiled plan, the engine and the secrets. */
 export const prepareLive = Effect.fnUntraced(function* (input: LiveInput) {
   const debug = input.flags.debug ?? "headers"
-  const { compiled, folder } = yield* compileFolder(input.folder, { ...input.flags, debug }, "blood").pipe(
+  const { compiled, folder } = yield* compileFolder(input.folder, { ...input.flags, debug }).pipe(
     Effect.mapError((error) =>
       Schema.is(UsageError)(error)
         ? new UsageError({ message: error.message.replace(/^--debug runs/u, "--live runs") })
@@ -491,7 +492,6 @@ export const check = Command.make(
     showValues,
     strict,
     unused,
-    engine,
     serverMetrics,
     secrets,
     secretSources,
@@ -541,7 +541,7 @@ export const check = Command.make(
     }
     const stale = staleWarning(resolve(dir), folder.manifest.generatedFrom)
     if (stale !== undefined) console.error(`warnings: ${warning("generated_stale", stale)}`)
-    printFolderSummary(folder, { search: flags.search !== undefined, engine })
+    printFolderSummary(folder, { search: flags.search !== undefined })
     addData({
       issues: [],
       application: folder.manifest.application,
@@ -550,8 +550,8 @@ export const check = Command.make(
       profiles: Object.keys(folder.profiles ?? {}),
       secrets: folder.secretNames,
     })
-    yield* printForecast(folder, flags, engine)
-    const plans = profilePlans(folder, engine)
+    yield* printForecast(folder, flags)
+    const plans = profilePlans(folder)
     if (data) {
       const tables = tablePreviews(folder, plans, showValues)
       const lines = [...previewLines(tables), ...externalLines(folder, plans)]
@@ -567,8 +567,7 @@ export const check = Command.make(
     for (const line of signingWarnings(plans)) console.log(`warnings: ${warning("signing_cost", line)}`)
     for (const line of sessionTokenWarnings(plans)) console.log(`warnings: ${warning("session_token", line)}`)
     for (const line of progressWarnings(plans)) console.log(`warnings: ${warning("run_progress", line)}`)
-    for (const line of manyMachinesWarnings(plans, { engine }))
-      console.log(`warnings: ${warning("many_machines", line)}`)
+    for (const line of manyMachinesWarnings(plans)) console.log(`warnings: ${warning("many_machines", line)}`)
     for (const line of new Set(plans.flatMap((plan) => familyWarnings(plan))))
       console.log(`warnings: ${warning("ip_family", line)}`)
     for (const line of cloudWarnings(folder.workload.operations))
@@ -701,13 +700,13 @@ export const check = Command.make(
         chained: Object.values(folder.profiles ?? {}).some(({ schedules = {} }) =>
           Object.values(schedules).some(({ after }) => after !== undefined),
         ),
-        closedSplits: (ENGINES[engine] as Engine).capabilities.includes("distributed.closed-many"),
+        closedSplits: ENGINE.capabilities.includes("distributed.closed-many"),
       })
       if (refused !== undefined)
         console.log(`warnings: ${warning("regions_refused", `a full cloud run with regions is refused: ${refused}`)}`)
     }
     const zeroErrors = sloErrorRatioRefusal(folder.workload)
-    const refusals = [...(zeroErrors === undefined ? [] : [zeroErrors]), ...planRefusals(folder, engine)]
+    const refusals = [...(zeroErrors === undefined ? [] : [zeroErrors]), ...planRefusals(folder)]
     if (refusals.length > 0)
       return yield* new CompileSpecError({
         message: refusals.join("\n"),
@@ -718,6 +717,8 @@ export const check = Command.make(
           docs: CODE_DOCS.plan_refused,
         })),
       })
+    const local = cloudRefusal(folder)
+    if (local !== undefined) console.log(`warnings: ${warning("local_only", `the cloud does not take it: ${local}`)}`)
     if (unused) {
       if (folder.openapi === undefined)
         return yield* usage(Result.fail("--unused-operations needs a description: openapi: {kind: path} in README.md"))
@@ -769,7 +770,7 @@ export const check = Command.make(
     }
     if (!share) return
     // The preview is the plan a run would send, without its secrets: the same flags as run.
-    const { compiled } = yield* compileFolder(folder, flags, engine)
+    const { compiled } = yield* compileFolder(folder, flags, CLOUD_ENGINE)
     const shared = yield* shareCloudPlan({
       ...(yield* connect(connection)),
       compiled,
@@ -814,13 +815,13 @@ export const compile = Command.make(
     ),
     out: text("out", "<path>", "Write the load plan (capacitylab.load-plan/1) to this file instead of stdout"),
   },
-  Effect.fnUntraced(function* ({ dir, engine, compile: flags, data, allowCommands, explain, out }) {
+  Effect.fnUntraced(function* ({ dir, compile: flags, data, allowCommands, explain, out }) {
     if (jsonOutput() && !explain && out === undefined)
       return yield* new UsageError({
         message: "compile --json needs --out <path>: stdout holds either the plan or the JSON line.",
       })
     const folder = yield* readFolder(dir, flags, data, { allow: allowCommands, ask: false })
-    const compiledFolder = yield* compileFolder(folder, flags, engine)
+    const compiledFolder = yield* compileFolder(folder, flags)
     const { compiled, folder: part } = compiledFolder
     printRunWarnings(part, compiled)
     if (explain) {
@@ -854,7 +855,7 @@ export const compile = Command.make(
         size_bytes: Buffer.byteLength(json),
         forecast: forecastOf(
           compiled.plan,
-          { engine, machineSize: folder.machineSize },
+          { machineSize: folder.machineSize },
           compiledFolder.options.requestAverages,
         ),
       })

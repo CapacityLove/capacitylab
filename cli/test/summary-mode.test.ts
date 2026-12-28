@@ -9,10 +9,7 @@ import { type PrintOptions, printCloudRun, printResult } from "../commands/print
 const dir = mkdtempSync(join(tmpdir(), "capacitylab-summary-mode-"))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 const sample = JSON.parse(
-  readFileSync(
-    new URL("../../generator/engine/internal/summary/testdata/summary2-sample.json", import.meta.url).pathname,
-    "utf8",
-  ),
+  readFileSync(new URL("../../test/fixtures/engine/summary2-sample.json", import.meta.url).pathname, "utf8"),
 )
 const step = (index: number) => ({
   operation: `step${index}`,

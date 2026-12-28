@@ -10,7 +10,7 @@
     "typecheck": "tsc -p cli/tsconfig.json --noEmit && effect-tsgo diagnostics --project cli/tsconfig.json --strict --severity error,warning",
     "format": "biome format --write",
     "format:check": "biome format",
-    "engine": "sh scripts/check-engine.sh",
+    "stands": "sh scripts/check-stands.sh",
     "dev": "wrangler dev",
     "types": "wrangler types",
     "db:generate": "drizzle-kit generate",

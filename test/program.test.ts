@@ -126,7 +126,6 @@ describe("программа испытаний (черновик)", () => {
     const confirmId = (await row(queued.body.schedule.id)).nextId!
     const confirm = await row(confirmId)
     expect(confirm.step).toBe("confirm")
-    // Шаг хранит план (задача 13b): его исполнит и движок Go.
     expect(JSON.parse(confirm.request!).spec.schema).toBe("capacitylab.load-plan/1")
     expect(JSON.parse(confirm.request!).spec.workflows[0].phases[0].startRateMilli).toBe(14000)
 

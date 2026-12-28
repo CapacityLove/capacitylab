@@ -12,7 +12,7 @@ import { engineCpus } from "../../shared/generator-size.js"
 import { iterationBoundsOf, mediaHostsOf, mediaMembersOf, mediaPerMachineOf } from "../../shared/engine-load.js"
 
 const tempDirs: string[] = []
-const toneOgg = readFileSync(join(import.meta.dir, "../../generator/engine/internal/media/clips/tone.ogg"))
+const toneOgg = readFileSync(join(import.meta.dir, "../../test/fixtures/engine/tone.ogg"))
 afterEach(() => {
   while (tempDirs.length > 0) rmSync(tempDirs.pop()!, { recursive: true, force: true })
 })

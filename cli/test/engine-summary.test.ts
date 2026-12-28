@@ -1,4 +1,4 @@
-// Сводка движка на Go (generator/engine/internal/summary): образец, который пишет Go-тест, проходит настоящую
+// Сводка движка: образец проходит настоящую
 // схему summary/2 и предел размера, и по нему строится отчёт.
 import { expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
@@ -7,10 +7,7 @@ import { Summary, SUMMARY_MAX_BYTES } from "../../shared/analysis/summary.js"
 import type { CloudRunState } from "../cloud-runner.js"
 import { renderRunHtmlReport } from "../report.js"
 
-const raw = readFileSync(
-  new URL("../../generator/engine/internal/summary/testdata/summary2-sample.json", import.meta.url),
-  "utf8",
-)
+const raw = readFileSync(new URL("../../test/fixtures/engine/summary2-sample.json", import.meta.url), "utf8")
 
 test("сводка движка проходит схему summary/2 и предел размера", () => {
   const json: unknown = JSON.parse(raw)

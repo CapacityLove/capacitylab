@@ -12,7 +12,7 @@ const dir = join(root, "LOAD")
 expect(Bun.spawnSync(["bun", cli, "init", dir, "--app", "shop.example.com"]).exitCode).toBe(0)
 
 const run = (...args: string[]) =>
-  cloudService("blood", ["bun", cli, "run", dir, "--target", "https://shop.example.com", "--detach", ...args])
+  cloudService(["bun", cli, "run", dir, "--target", "https://shop.example.com", "--detach", ...args])
 const LOAD = ["--region", "fra", "--rps", "5", "--duration", "1m"]
 
 test("--armed просит у сервиса ожидание", async () => {

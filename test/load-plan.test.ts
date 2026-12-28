@@ -141,13 +141,13 @@ describe("план нагрузки на POST /runs", () => {
   it("requires: облачный движок возможности не умеет — 422 со всем списком, без машины и списания", async () => {
     const fake = fakeLauncher()
     const { key } = await issueKey(fake)
-    const requires = ["http.redirects", "нет.такой"]
+    const requires = ["database.mysql", "нет.такой"]
     const refused = await startRun(fake, key, "plan-requires", { spec: { ...plan(), requires }, region: "fra" })
     expect([refused.status, refused.body.error.code]).toEqual([422, "unsupported_capability"])
     expect(refused.body.error).toMatchObject({ capabilities: requires })
-    expect(refused.body.error.message).toContain("http.redirects, нет.такой. Nothing was charged")
+    expect(refused.body.error.message).toContain("database.mysql, нет.такой. Nothing was charged")
     expect(fake.state.started).toHaveLength(0)
-    // Пустой список движку Go незнаком: компилятор поля не пишет, сервис такого не принимает. Порядок — по алфавиту.
+    // Пустого списка компилятор не пишет, и сервис такого не принимает. Порядок — по алфавиту.
     for (const wrong of [[], ["b", "a"], ["a", "a"]])
       expect(Schema.decodeUnknownExit(LoadPlan)({ ...plan(), requires: wrong })._tag).toBe("Failure")
   })

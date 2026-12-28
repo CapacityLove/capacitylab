@@ -8,9 +8,8 @@
 !public/ui.css
 !public/report-view.js
 !landing/site/skill.md
-!generator/engine
+!generator/fetch-engine.sh
 cli/dist
 cli/test
 cli/e2e
-generator/engine/testdata
 **/node_modules

@@ -66,7 +66,7 @@ export type EngineExit = Readonly<{
 const decodeCapabilities = Schema.decodeUnknownOption(
   Schema.fromJsonString(Schema.Struct({ capabilities: Schema.Array(Schema.String) })),
 )
-/** What this engine can do beyond the plan's first form: `<engine> capabilities`. The Go engine has no such command. */
+/** What this engine can do beyond the plan's first form: `<engine> capabilities`. */
 function engineCapabilities(engineBin: string, env: Record<string, string>): readonly string[] {
   const { stdout } = spawnSync(engineBin, ["capabilities"], { env, encoding: "utf8" })
   return Option.getOrUndefined(decodeCapabilities(stdout))?.capabilities ?? []

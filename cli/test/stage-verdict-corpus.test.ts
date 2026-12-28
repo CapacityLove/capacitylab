@@ -1,6 +1,6 @@
 // Общий корпус вердикта ступени (design.md own-generator, «Общий корпус»): входы в
-// generator/engine/testdata/golden/stage-verdicts.json пишет человек, ожидаемое — движок
-// (`go test ./internal/verdict -update`). Здесь stageVerdict из shared/analysis/verdict.ts обязан дать то же.
+// test/fixtures/engine/stage-verdicts.json пишет человек, ожидаемое — движок
+// (ожидаемое проверил человек). Здесь stageVerdict из shared/analysis/verdict.ts обязан дать то же.
 import { expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { overloadAdvice, overloadText, retransmitText } from "../../shared/analysis/self-check.js"
@@ -23,7 +23,7 @@ type CorpusCase = {
 }
 
 const corpus = JSON.parse(
-  readFileSync(new URL("../../generator/engine/testdata/golden/stage-verdicts.json", import.meta.url), "utf8"),
+  readFileSync(new URL("../../test/fixtures/engine/stage-verdicts.json", import.meta.url), "utf8"),
 ) as { readonly cases: ReadonlyArray<CorpusCase> }
 
 test("the corpus covers every stage outcome", () => {
@@ -39,7 +39,7 @@ for (const c of corpus.cases) {
       ...(c.conditions === undefined ? {} : { conditions: c.conditions }),
     })
     const { outcome, conditions, notDelivered } = verdict
-    // The Go engine does not know the default error threshold yet: its corpus is compared without that condition.
+    // The corpus is older than the default error threshold: it is compared without that condition.
     const asked = conditions.filter((condition) => condition.label !== DEFAULT_ERRORS_LABEL)
     expect({ outcome, conditions: asked, ...(notDelivered === undefined ? {} : { notDelivered }) }).toEqual(
       c.expect as never,
@@ -49,7 +49,7 @@ for (const c of corpus.cases) {
 
 // The minimum answers of a stage (`verdict.MinAnswers` of the engine): the same corpus, written by a human.
 const minAnswers = JSON.parse(
-  readFileSync(new URL("../../generator/engine/testdata/golden/min-answers.json", import.meta.url), "utf8"),
+  readFileSync(new URL("../../test/fixtures/engine/min-answers.json", import.meta.url), "utf8"),
 ) as {
   readonly cases: ReadonlyArray<{
     readonly name: string
@@ -66,7 +66,7 @@ for (const c of minAnswers.cases) {
 
 // The stage verdict of a search of rooms (`verdict.RoomStage` of the engine): inputs by a human, expect by the engine.
 const roomCorpus = JSON.parse(
-  readFileSync(new URL("../../generator/engine/testdata/golden/room-stage-verdicts.json", import.meta.url), "utf8"),
+  readFileSync(new URL("../../test/fixtures/engine/room-stage-verdicts.json", import.meta.url), "utf8"),
 ) as {
   readonly cases: ReadonlyArray<{
     readonly name: string
@@ -84,7 +84,7 @@ for (const c of roomCorpus.cases) {
   })
 }
 
-// The default error threshold: the corpus is shared with the Blood engine (testdata/rules/default-errors.json).
+// The default error threshold: the corpus is shared with the engine (testdata/rules/default-errors.json).
 const defaults = JSON.parse(
   readFileSync(new URL("../../test/fixtures/default-errors.json", import.meta.url), "utf8"),
 ) as typeof corpus
@@ -96,7 +96,7 @@ for (const c of defaults.cases) {
   })
 }
 
-// Why the generator did not deliver (`causes`): shared with the Blood engine (testdata/rules/overload-verdicts.json).
+// Why the generator did not deliver (`causes`): shared with the engine (testdata/rules/overload-verdicts.json).
 const overloads = JSON.parse(
   readFileSync(new URL("../../test/fixtures/overload-verdicts.json", import.meta.url), "utf8"),
 ) as typeof corpus
@@ -111,7 +111,7 @@ for (const c of overloads.cases) {
   })
 }
 
-// Limits, workflows, labels and iterations: shared with the Blood engine (testdata/rules/limit-verdicts.json).
+// Limits, workflows, labels and iterations: shared with the engine (testdata/rules/limit-verdicts.json).
 const limits = JSON.parse(
   readFileSync(new URL("../../test/fixtures/limit-verdicts.json", import.meta.url), "utf8"),
 ) as typeof corpus

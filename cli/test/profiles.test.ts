@@ -279,7 +279,7 @@ test("check warns about regions only for a closed model, not setup/teardown or s
     )
     const closed = cli("check", closedDir)
     expect(closed.code).toBe(0)
-    expect(closed.out).toContain("warnings: a full cloud run with regions is refused: A closed model")
+    expect(closed.out).not.toContain("is refused")
   } finally {
     rmSync(closedDir, { recursive: true, force: true })
   }

@@ -11,7 +11,7 @@ import { admitPlan } from "../../shared/admission.js"
 import { engineCpus } from "../../shared/generator-size.js"
 import type { LoadPlan } from "../../shared/load-plan.js"
 import { profileCredits } from "../profiles.js"
-import { checkedPlan, compileExecutionSpec, engineRefusal } from "../spec.js"
+import { checkedPlan, compileExecutionSpec } from "../spec.js"
 
 const root = mkdtempSync(join(tmpdir(), "capacitylab-external-"))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
@@ -57,7 +57,6 @@ x-capacitylab-load:
   return Result.map(
     compileExecutionSpec(read.success, {
       target: "https://shop.example.com",
-      engine: "blood",
       rps: 10,
       durationSeconds: 10,
     }),
@@ -90,7 +89,6 @@ test("the plan has the digest, the size and the columns of the file and no row",
     })
     expect(plan.data).toBeUndefined()
     expect(plan.requires).toContain("data.external-files")
-    expect(engineRefusal(plan, "go")).toContain("data.external-files")
   }
 })
 

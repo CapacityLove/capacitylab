@@ -4,7 +4,7 @@ import { targetUrls } from "../shared/target-urls"
 import { DEMO_HOST, DEMO_MAX_DURATION_S, DEMO_MAX_RPS, DEMO_ORIGIN } from "../shared/demo"
 import { Result } from "effect"
 import { HttpError } from "./http"
-import { CLOUD_ENGINE, capabilityRefusal, cloudEngineOf, type EngineId, stepsOf } from "../shared/requirements"
+import { CLOUD_ENGINE, capabilityRefusal, stepsOf } from "../shared/requirements"
 import { admitPlan, validateOriginUrl, type AdmitPlan, type AnalyzedSpec } from "../shared/admission"
 import { secretRowsIssue } from "../shared/program/secret-table"
 import type { RunRequest } from "./schema"
@@ -41,7 +41,7 @@ export { machineSeconds, paidSeconds, partPrice } from "../shared/admission"
 export type Limits = {
   maxRps: number
   maxDurationS: number
-  /** Потолок запросов/с одного прогона Blood (MAX_REQUEST_RATE); до OPEN_REQUEST_RATE включительно — выключен. */
+  /** Потолок запросов/с одного прогона (MAX_REQUEST_RATE); до OPEN_REQUEST_RATE включительно — выключен. */
   maxRequestRate?: number
   /** Адреса ключей со static_egress по регионам, первый — умолчание. */
   staticAddresses?: ReadonlyArray<StaticEgress>
@@ -70,8 +70,8 @@ export const hardLimitsOf = (
 })
 
 /** Потолок частоты прогона, итераций/с: где разрешено больше OPEN_REQUEST_RATE запросов/с, выше решает предел цели. */
-export const rpsCeilingOf = ({ maxRps, maxRequestRate = 0 }: Limits, engine: EngineId): number =>
-  engine !== CLOUD_ENGINE && maxRequestRate > OPEN_REQUEST_RATE ? Math.max(maxRps, maxRequestRate) : maxRps
+export const rpsCeilingOf = ({ maxRps, maxRequestRate = 0 }: Limits): number =>
+  maxRequestRate > OPEN_REQUEST_RATE ? Math.max(maxRps, maxRequestRate) : maxRps
 
 export type KeyGrant = Limits & {
   allowedHosts: ReadonlyArray<string>
@@ -85,8 +85,6 @@ export type KeyGrant = Limits & {
   maxMachines?: number
   /** Пределы ключа доступа, которым пришёл запрос; null — только пределы счёта. */
   keyLimits?: KeyLimits | null
-  /** Движок, который оператор включил ключу доступа; нет — умолчание сервиса (src/engine-choice.ts). */
-  engine?: EngineId | undefined
 }
 
 /** Пределы прогона ключа с умолчаниями, но не выше потолков сервиса. */
@@ -122,7 +120,7 @@ export type GeneratorGuest = {
  * чтобы генератор не упирался в CPU/RAM при поиске максимума и 3-часовых soak-тестах.
  */
 export function selectGeneratorGuest(analyzed: Pick<AnalyzedSpec, "engine" | "sizing">): GeneratorGuest {
-  const cpus = sizeFor(analyzed.engine, analyzed.sizing ?? { engine: CLOUD_ENGINE })
+  const cpus = sizeFor(analyzed.engine, analyzed.sizing)
   return { cpu_kind: "performance", cpus, memory_mb: MEMORY_MB[cpus] }
 }
 
@@ -329,13 +327,12 @@ const refuseSeveralMachines = (refusal: string | undefined): void => {
   if (refusal !== undefined) throw new HttpError(400, "regions_unsupported", refusal)
 }
 
-/** Закрытую модель делит между машинами только движок с `distributed.closed-many`. */
-export function requireSplittable(analyzed: Pick<AnalyzedSpec, "closedUsers">, engine: EngineId): void {
-  const { capabilities } = cloudEngineOf(engine)
+/** Закрытую модель движок делит между машинами, если у него есть `distributed.closed-many`. */
+export function requireSplittable(analyzed: Pick<AnalyzedSpec, "closedUsers">): void {
   refuseSeveralMachines(
     multiMachineRefusal({
       closed: analyzed.closedUsers !== undefined,
-      closedSplits: capabilities.includes("distributed.closed-many"),
+      closedSplits: CLOUD_ENGINE.capabilities.includes("distributed.closed-many"),
     }),
   )
 }
@@ -497,12 +494,7 @@ function staticAddressesFor({ region, regions }: Pick<RunRequest, "region" | "re
  * Возвращает вычисленный AnalyzedSpec и origin'ы хостов вне списка ключа: их владелец должен
  * подтвердить ключ (src/proof.ts) до списания. При отказе бросает HttpError (ничего не списывает).
  */
-export function admit(
-  req: RunRequest,
-  key: KeyGrant,
-  hard: Limits,
-  engine: EngineId = CLOUD_ENGINE,
-): AnalyzedSpec & { unlistedOrigins: string[] } {
+export function admit(req: RunRequest, key: KeyGrant, hard: Limits): AnalyzedSpec & { unlistedOrigins: string[] } {
   const plan = req.spec
   const local = wireCloudRefusal(plan)
   if (local !== undefined) throw new HttpError(422, "local_only", `${local}. Nothing was charged.`)
@@ -529,7 +521,7 @@ export function admit(
       "The file of raw requests (`samples`, --samples) is written only by a local run: capacitylab-load run --local. Nothing was charged.",
     )
   // Раньше остального: движок отверг бы такой план уже на оплаченной машине.
-  const unsupported = capabilityRefusal(plan, cloudEngineOf(engine))
+  const unsupported = capabilityRefusal(plan, CLOUD_ENGINE)
   if (unsupported !== undefined)
     throw new HttpError(422, "unsupported_capability", `${unsupported.message}. Nothing was charged.`, {
       capabilities: unsupported.missing,
@@ -543,7 +535,6 @@ export function admit(
   const own = admitPlan(plan, {
     staticEgress: key.staticEgress === true,
     staticAddresses: staticAddressesFor(req, hard),
-    engine,
     machines: req.machines,
     maxMachines: runLimitsOf(key).machines,
     machineSize: req.machine_size,
@@ -700,7 +691,7 @@ export function admit(
     )
   }
 
-  const ceiling = rpsCeilingOf(hard, engine)
+  const ceiling = rpsCeilingOf(hard)
   const maxRps = Math.min(key.maxRps, ceiling, key.keyLimits?.maxRps ?? ceiling)
   // Уровень поиска комнат — комнаты в игре, а не частота: потолок частоты ключа к нему не применяется.
   if (roomSearchToOf(plan) === undefined && analyzed.rps > maxRps) {

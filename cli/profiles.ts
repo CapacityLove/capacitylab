@@ -844,7 +844,7 @@ export function profileCredits(
   )
   const minutes = Math.ceil(((profile.warmupSeconds ?? 0) + seconds + overheadSeconds + (engine?.drainS ?? 0)) / 60)
   const load: EngineLoad = engine?.load ?? { perIterationRate: 0, requestRate: rate, sessions: 0 }
-  const cpus = (share: number): number => sizeFor(shareOf(load, share), engine?.sizing ?? { engine: "go" })
+  const cpus = (share: number): number => sizeFor(shareOf(load, share), engine?.sizing)
   // A load over one machine splits into equal machines of one region, each with the whole `load`.
   return shares.reduce((total, share) => total + Math.max(1, minutes * cpus(share)), 0) * (engine?.machines ?? 1)
 }
