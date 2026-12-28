@@ -319,7 +319,7 @@ export const COMMAND_DATA = {
   "samples convert": { file: Str, rows: Num },
   failures: { lines: List(Str), file: optionalKey(Str) },
   version,
-  update: {},
+  update: { version: Str, previous: Str, updated: Bool },
   help: { exit_codes: Schema.Record(Str, Num) },
 } satisfies Readonly<Record<string, Fields>>
 
