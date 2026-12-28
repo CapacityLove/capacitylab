@@ -871,7 +871,7 @@ const k8sResultCommand = Command.make(
 ).pipe(Command.withDescription("Wait for a run of `k8s` and take its summary from the cluster, through your kubectl"))
 
 export const localInit = init
-/** What the engine of this repository plays. */
+/** What `capacitylab-load local` offers. */
 export const localCommands = [check, run] as const
-/** These need an engine that measures itself and takes a share of a run; the one in Go does neither. */
+/** What only the CLI of a closed network offers: the ceiling of this machine and a run split between pods. */
 export const splitCommands = [ceiling, k8s, k8sResultCommand] as const

@@ -1,5 +1,5 @@
 // Network matrix and stream scenarios.
-// Every row runs the real Go stand and the offline Go engine in isolation, resets the stand,
+// Every row runs the real Go stand and the released engine in isolation, resets the stand,
 // applies a full profile via PUT, and asserts the analyzer/report result, not only wire formats.
 import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test"
 import { createServer } from "node:net"
@@ -36,9 +36,9 @@ beforeAll(async () => {
   engineBin = join(tmpRoot, "capacitylab-engine")
   await runBuild(["go", "build", "-o", standBin, "."], join(ROOT, "stand"), "go build stand")
   await runBuild(
-    ["go", "build", "-o", engineBin, "./cmd/capacitylab-engine"],
-    join(ROOT, "generator/engine"),
-    "go build engine",
+    ["sh", "generator/fetch-engine.sh", engineBin, process.arch === "x64" ? "amd64" : "arm64"],
+    ROOT,
+    "the engine's download",
   )
 }, 120_000)
 
@@ -242,7 +242,7 @@ async function runRow(row: {
     if (!putResp.ok) throw new Error(`${row.name}: PUT profile ${putResp.status} ${await putResp.text()}`)
 
     const samples: Sample[] = []
-    const engine = Bun.spawn([engineBin, "run", "--plan", planPath, "--summary", summaryPath], {
+    const engine = Bun.spawn([engineBin, "run", "--allow-parallel", "--plan", planPath, "--summary", summaryPath], {
       stdout: "ignore",
       stderr: "pipe",
     })

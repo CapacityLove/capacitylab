@@ -1,6 +1,6 @@
 #!/bin/sh
-# Builds the two programs of this computer into dist/: the CLI and the engine a local run starts beside it.
-# Needs Go >= 1.26 and Bun 1.4.
+# Builds the CLI of this computer into dist/ and on Linux puts the released engine a local run starts beside it.
+# Needs Bun 1.4.
 set -eu
 cd "$(dirname "$0")/.."
 case "$(uname -s)" in Darwin) os=macos ;; Linux) os=linux ;; *) echo "build.sh knows Linux and macOS" >&2; exit 1 ;; esac
@@ -10,6 +10,8 @@ libc=
 if [ "$os" = linux ] && ls /lib/ld-musl-* >/dev/null 2>&1 &&
   ! ldd --version 2>/dev/null | grep -Eqi 'glibc|gnu'; then libc=-musl; fi
 mkdir -p dist
-(cd generator/engine && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ../../dist/capacitylab-engine ./cmd/capacitylab-engine)
+if [ "$os" = linux ]; then
+  sh generator/fetch-engine.sh dist/capacitylab-engine "$([ "$arch" = x64 ] && echo amd64 || echo arm64)"
+fi
 bun --no-env-file cli/build-cli.mjs --binary "$os-$arch$libc" "$PWD/dist/capacitylab-load"
-echo "dist/capacitylab-load and dist/capacitylab-engine"
+ls dist/capacitylab-*

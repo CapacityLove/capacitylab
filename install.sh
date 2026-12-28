@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs or updates CapacityLab: the CLI and the engine beside it, without Go, Bun or sudo.
+# Installs or updates CapacityLab: the CLI and, on Linux, the engine beside it, without Bun or sudo.
 #   curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh
 #   curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh -s -- --version 0.40.0 --dir /opt/bin
 set -eu
@@ -68,15 +68,21 @@ main() {
     fail "$name is not the published file: its sum differs. Nothing was installed."
   tar -xzf "$tmp/$name" -C "$tmp"
   # --json: without it the CLI asks the cloud for the latest version.
-  if ! "$tmp/capacitylab-engine" version >"$tmp/out" 2>&1 || ! "$tmp/capacitylab-load" version --json >"$tmp/out" 2>&1; then
+  engine="$tmp/capacitylab-engine"
+  if { [ -f "$engine" ] && ! "$engine" version >"$tmp/out" 2>&1; } || ! "$tmp/capacitylab-load" version --json >"$tmp/out" 2>&1; then
     head -3 "$tmp/out" >&2
     [ -z "$libc" ] || echo "On Alpine it needs: apk add libstdc++ libgcc" >&2
     fail "The programs of $name do not start here. Nothing was installed."
   fi
   installed="$(sed -n 's/.*"version":"\([0-9.]*\)".*/\1/p' "$tmp/out")"
-  mv -f "$tmp/capacitylab-engine" "$dir/capacitylab-engine"
+  # Without an engine for this system the one of an older release must not stay beside the new CLI.
+  if [ -f "$engine" ]; then mv -f "$engine" "$dir/capacitylab-engine"; else rm -f "$dir/capacitylab-engine"; fi
   mv -f "$tmp/capacitylab-load" "$dir/capacitylab-load"
-  echo "Installed in $dir: capacitylab-load $installed and its engine (sum checked)."
+  if [ -f "$dir/capacitylab-engine" ]; then
+    echo "Installed in $dir: capacitylab-load $installed and its engine (sum checked)."
+  else
+    echo "Installed in $dir: capacitylab-load $installed (sum checked). Runs go from the cloud: local runs need Linux for now."
+  fi
   found="$(command -v capacitylab-load 2>/dev/null || true)"
   if [ -z "$found" ]; then
     echo "Add $dir to PATH: export PATH=\"$dir:\$PATH\""

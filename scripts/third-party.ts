@@ -8,29 +8,16 @@ const textsOf = (dir: string) =>
     .filter((entry) => entry.isFile() && /^(?:licen[cs]e|copying|notice)/iu.test(entry.name))
     .map(({ name }) => readFileSync(join(dir, name), "utf8").trim())
 
-const go = (...args: string[]) => {
-  const ran = Bun.spawnSync(["go", ...args], { cwd: join(root, "generator/engine"), stderr: "inherit" })
-  if (ran.exitCode !== 0) throw new Error(`go ${args.join(" ")} failed`)
-  return ran.stdout.toString().trim()
-}
-
 type Part = Readonly<{ name: string; license: string; texts: readonly string[] }>
-const modules: Part[] = [
-  ...new Set(
-    go(
-      "list",
-      "-deps",
-      "-f",
-      "{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}\t{{.Dir}}{{end}}{{end}}",
-      "./cmd/capacitylab-engine",
-    ).split("\n"),
-  ),
-]
-  .filter((line) => line !== "")
-  .map((line) => {
-    const [name, dir] = line.split("\t") as [string, string]
-    return { name, license: "", texts: textsOf(dir) }
-  })
+/** The engine's own notices, from the commit its release was built of (generator/fetch-engine.sh). */
+const ENGINE = "https://raw.githubusercontent.com/CapacityLove/blood-loadgen/7c61af04f5f1a95f04e4f6bb5a6688a22308fadf"
+const engineTexts = await Promise.all(
+  ["NOTICE", "LICENSE", "vendor/LICENSE", "vendor/vtls/LICENSE", "vendor/opus/COPYING"].map(async (path) => {
+    const answer = await fetch(`${ENGINE}/${path}`)
+    if (!answer.ok) throw new Error(`${path} of the engine: HTTP ${answer.status}`)
+    return `---- ${path}\n\n${(await answer.text()).trim()}`
+  }),
+)
 
 /** The packages of `dependencies` and what they need, found as Bun installs them: nested first, then the root. */
 const packages = new Map<string, Part>()
@@ -45,7 +32,7 @@ for (const name of Object.keys(JSON.parse(readFileSync(join(root, "package.json"
   add(name, root)
 
 const runtimes: Part[] = [
-  { name: `Go ${go("env", "GOVERSION")}`, license: "BSD-3-Clause", texts: textsOf(go("env", "GOROOT")) },
+  { name: "The engine, blood-loadgen", license: "Apache-2.0 and the parts named in its NOTICE", texts: engineTexts },
   {
     name: `Bun ${Bun.version}`,
     license: "MIT; it links JavaScriptCore (LGPL-2) and other libraries",
@@ -53,7 +40,7 @@ const runtimes: Part[] = [
   },
 ]
 
-const parts = [...runtimes, ...modules, ...packages.values()]
+const parts = [...runtimes, ...packages.values()]
 const bare = parts.filter(({ license, texts }) => license === "" && texts.length === 0)
 if (bare.length > 0) throw new Error(`no licence found: ${bare.map(({ name }) => name).join(", ")}`)
 writeFileSync(

@@ -100,10 +100,8 @@ test("structured setup, background and WebSocket run beside an ordinary list", a
     const { plan } = compiled.success
     writeFileSync(join(dir, "plan.json"), JSON.stringify(plan))
     const engine = join(dir, "engine")
-    const build = Bun.spawnSync(["go", "build", "-o", engine, "./cmd/capacitylab-engine"], {
-      cwd: join(ROOT, "generator/engine"),
-    })
-    expect(build.exitCode).toBe(0)
+    const arch = process.arch === "x64" ? "amd64" : "arm64"
+    expect(Bun.spawnSync(["sh", join(ROOT, "generator/fetch-engine.sh"), engine, arch]).exitCode).toBe(0)
     const run = Bun.spawn([engine, "run", "--plan", join(dir, "plan.json"), "--summary", join(dir, "summary.json")], {
       stdout: "ignore",
       stderr: "pipe",

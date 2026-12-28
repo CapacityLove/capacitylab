@@ -7,13 +7,14 @@ No account is needed, and a local run sends nothing to CapacityLab.
 
 ## First run
 
-Linux and macOS, Intel and ARM:
+Linux, Intel and ARM:
 
 ```bash
 curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh
 ```
 
 It puts two programs into `~/.local/bin`: the CLI and the engine. The same command updates them. On Windows use WSL.
+On macOS it installs the CLI alone: runs from the cloud work, a local run needs Linux for now.
 
 Start a small service to test against, in another terminal:
 
@@ -58,7 +59,8 @@ part: it runs the same scenario from several regions and keeps the history of yo
 
 ## Build it yourself
 
-You need [Go](https://go.dev/dl/) 1.26 or newer and [Bun](https://bun.sh) 1.4.
+You need [Bun](https://bun.sh) 1.4; the engine is a released file of
+[blood-loadgen](https://github.com/CapacityLove/blood-loadgen).
 
 ```bash
 bun install
