@@ -1,0 +1,36 @@
+# The import against the real k6, JMeter, Artillery, Newman and curl.
+name: import
+on:
+  pull_request:
+    paths: ["cli/import/**", "cli/test/import/samples/**", "scripts/import-kit/**", "scripts/blood-run.sh", ".github/workflows/import.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: import-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { repository: CapacityLove/blood-loadgen, ref: ff8bff28e563246b1eb77094cbf2dfae033cada7, path: .blood-loadgen }
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version: 1.4.3 }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version: 1.27.x, cache-dependency-path: generator/engine/go.sum }
+      - run: bun install --frozen-lockfile
+      - name: The programs and the engine
+        run: |
+          scripts/import-kit/tools.sh > tools.txt 2>&1 & tools=$!
+          (cd .blood-loadgen && tools/setup.sh && PATH="$PWD/.toolchain/bin:$PATH" blood build --release)
+          wait $tools || true
+          cat tools.txt
+          ! grep "НЕ ПОСТАВЛЕНО" tools.txt
+      - name: Every comparison passes and none is skipped
+        run: |
+          set -o pipefail
+          scripts/import-kit/all.sh .blood-loadgen/loadgen | tee out.txt
+          ! grep "ПРОПУЩЕНА" out.txt

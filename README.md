@@ -40,7 +40,8 @@ allowed to load.
 - **Load:** a constant rate, stages, a fixed number of users, or `--search` to find the rate at which the service breaks.
 - **Verdicts:** limits on response time and errors, a baseline to compare with, and an exit code for CI.
 - **Import** from k6, JMeter, Artillery, Postman, OpenAPI, curl and HAR, with a report of what did not fit:
-  `capacitylab-load import --help`.
+  `capacitylab-load import --help`. [`scripts/import-kit`](scripts/import-kit) plays the same samples in the real programs and
+  compares the requests.
 
 Some features of the format, such as gRPC and Kafka, need the second engine,
 [blood-loadgen](https://github.com/CapacityLove/blood-loadgen): it is open too, but experimental, and you build it
