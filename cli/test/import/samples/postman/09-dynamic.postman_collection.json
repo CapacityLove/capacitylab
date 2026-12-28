@@ -1,0 +1,67 @@
+{
+	"info": {
+		"_postman_id": "5b1c0de0-0000-4000-8000-000000000009",
+		"name": "Случайное",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Заказ",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "https://shop.example.com/cart",
+					"path": [
+						"cart"
+					],
+					"protocol": "https",
+					"host": [
+						"shop",
+						"example",
+						"com"
+					]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"id\":\"{{$guid}}\",\"at\":{{$timestamp}},\"iso\":\"{{$isoTimestamp}}\",\"n\":{{$randomInt}}}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Имя",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "https://shop.example.com/cart",
+					"path": [
+						"cart"
+					],
+					"protocol": "https",
+					"host": [
+						"shop",
+						"example",
+						"com"
+					]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"name\":\"{{$randomFullName}}\"}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				}
+			},
+			"response": []
+		}
+	]
+}

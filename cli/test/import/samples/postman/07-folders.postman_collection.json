@@ -1,0 +1,90 @@
+{
+	"info": {
+		"_postman_id": "5b1c0de0-0000-4000-8000-000000000007",
+		"name": "Папки",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Каталог",
+			"item": [
+				{
+					"name": "Поиск",
+					"item": [
+						{
+							"name": "По цене",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "https://shop.example.com/api/products",
+									"path": [
+										"api",
+										"products"
+									],
+									"protocol": "https",
+									"host": [
+										"shop",
+										"example",
+										"com"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Витрина",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "https://shop.example.com/catalog",
+							"path": [
+								"catalog"
+							],
+							"protocol": "https",
+							"host": [
+								"shop",
+								"example",
+								"com"
+							]
+						}
+					},
+					"response": []
+				}
+			],
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('200', () => { pm.response.to.have.status(200) })"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Без папки",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "https://shop.example.com/orders",
+					"path": [
+						"orders"
+					],
+					"protocol": "https",
+					"host": [
+						"shop",
+						"example",
+						"com"
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}

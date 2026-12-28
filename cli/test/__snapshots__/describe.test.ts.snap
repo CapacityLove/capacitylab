@@ -1,0 +1,129 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`пример 9.1 словами 1`] = `
+"Home page
+
+home "Open home page" (100%): 1 step, 1 request an iteration
+  1. home: GET /
+     expects 200
+
+load: 10 iterations/s, 30 s
+peak: 10 iterations/s = 10 requests/s
+in all: 300 iterations, 300 requests
+price: unknown (add --price to ask the service; it needs a key)
+"
+`;
+
+exports[`пример 9.2 словами 1`] = `
+"Shop load
+
+browse "Browse a category and open a product" (70%): 2 steps, 2 requests an iteration
+  1. list: GET /api/products?page=1
+     sends category: category of data products
+     expects 200
+  2. product: GET /api/products/{productId}
+     sends productId: product_id of data products
+     expects 200
+
+add_to_cart "Log in and add a product to the cart" (20%): 2 steps, 2 requests an iteration
+  1. login: POST /api/auth/login
+     sends password: secret SHOP_TEST_PASSWORD
+     expects 200
+     keeps token
+  2. add: POST /api/cart/items
+     sends Authorization: token of step login, productId: product_id of data products
+     expects 200 or 201
+     keeps cartId
+
+checkout "Log in, add a product and place an order" (10%): 3 steps, 3 requests an iteration
+  1. login: POST /api/auth/login
+     sends password: secret SHOP_TEST_PASSWORD
+     expects 200
+     keeps token
+  2. add: POST /api/cart/items
+     sends Authorization: token of step login, productId: product_id of data products
+     expects 200 or 201
+     keeps cartId
+  3. order: POST /api/orders
+     sends Authorization: token of step login, cartId: cartId of step add
+     expects 201 and $response.body#/status == 'confirmed'
+
+load: 10 iterations/s, 30 s
+peak: 10 iterations/s = 21 requests/s
+in all: 300 iterations, 630 requests
+price: unknown (add --price to ask the service; it needs a key)
+"
+`;
+
+exports[`пример 9.3 словами 1`] = `
+"Auth and API hosts
+
+orders "Log in and list my orders" (100%): 2 steps, 2 requests an iteration
+  1. token: POST /oauth/token
+     sends password: secret TEST_USER_PASSWORD
+     expects 200
+     keeps accessToken
+  2. my_orders: GET /v1/orders?limit=20
+     sends Authorization: accessToken of step token
+     expects 200
+
+load: 10 iterations/s, 30 s
+peak: 10 iterations/s = 20 requests/s
+in all: 300 iterations, 600 requests
+price: unknown (add --price to ask the service; it needs a key)
+"
+`;
+
+exports[`пример 9.4 словами 1`] = `
+"Avatar upload
+
+upload "Upload an avatar" (100%): 1 step, 1 request an iteration
+  1. upload: POST /api/uploads
+     expects 201
+
+load: 10 iterations/s, 30 s
+peak: 10 iterations/s = 10 requests/s
+in all: 300 iterations, 300 requests
+price: unknown (add --price to ask the service; it needs a key)
+"
+`;
+
+exports[`пример 9.5 словами 1`] = `
+"Shop login
+
+account "Log in through the form and open the account" (100%): 3 steps, 3 requests an iteration
+  1. loginPage: GET /accounts/login/
+     expects 200
+     keeps csrf
+  2. login: POST /accounts/login/
+     sends csrfmiddlewaretoken: csrf of step loginPage, username: email of data users, password: secret SHOP_TEST_PASSWORD
+     expects 302
+  3. me: GET /account/
+     expects 200
+
+load: 10 iterations/s, 30 s
+peak: 10 iterations/s = 30 requests/s
+in all: 300 iterations, 900 requests
+price: unknown (add --price to ask the service; it needs a key)
+"
+`;
+
+exports[`пример 9.6 словами 1`] = `
+"Login and orders
+
+orders "Log in and read the orders" (100%): 2 steps, 1 pause, 2 requests an iteration
+  1. login: POST /login
+     sends password: secret LOGIN_PASSWORD
+     expects 200
+     keeps token
+     pause 1-3 s after
+  2. orders: GET /orders
+     sends Authorization: token of step login
+     expects 200
+
+load: 10 iterations/s, 30 s
+peak: 10 iterations/s = 20 requests/s
+in all: 300 iterations, 600 requests
+price: unknown (add --price to ask the service; it needs a key)
+"
+`;

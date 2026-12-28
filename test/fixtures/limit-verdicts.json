@@ -1,0 +1,2199 @@
+{
+ "cases": [
+  {
+   "name": "p99.9 with 15 slow of 10000 is not decided",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 10000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "tail",
+      "requests": 10000,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "latency",
+        "stat": "p99.9",
+        "n": 10000,
+        "value_hist": {
+         "scale": 0,
+         "offset": 16,
+         "counts": [
+          9985,
+          0,
+          0,
+          0,
+          0,
+          0,
+          15
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "tail",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "latency",
+       "stat": "p99.9",
+       "op": "le",
+       "value": 3000
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "inconclusive",
+    "conditions": [
+     {
+      "label": "tail",
+      "outcome": "inconclusive",
+      "good": 9985,
+      "n": 10000,
+      "target": 0.999,
+      "value": 5163.793937,
+      "needed": 3838
+     }
+    ]
+   }
+  },
+  {
+   "name": "p99.9 with 40 slow of 10000 fails",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 10000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "tail",
+      "requests": 10000,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "latency",
+        "stat": "p99.9",
+        "n": 10000,
+        "value_hist": {
+         "scale": 0,
+         "offset": 16,
+         "counts": [
+          9960,
+          0,
+          0,
+          0,
+          0,
+          0,
+          40
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "tail",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "latency",
+       "stat": "p99.9",
+       "op": "le",
+       "value": 3000
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "fail",
+    "conditions": [
+     {
+      "label": "tail",
+      "outcome": "fail",
+      "good": 9960,
+      "n": 10000,
+      "target": 0.999,
+      "value": 6993.096583,
+      "needed": 3838,
+      "why": "p99.9 6993.097 ms, above 3000 ms"
+     }
+    ]
+   }
+  },
+  {
+   "name": "p99.9 with 3000 answers has too few",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 3000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "tail",
+      "requests": 3000,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "latency",
+        "stat": "p99.9",
+        "n": 3000,
+        "value_hist": {
+         "scale": 0,
+         "offset": 16,
+         "counts": [
+          3000
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "tail",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "latency",
+       "stat": "p99.9",
+       "op": "le",
+       "value": 3000
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "too_few",
+    "conditions": [
+     {
+      "label": "tail",
+      "outcome": "too_few",
+      "good": 3000,
+      "n": 3000,
+      "target": 0.999,
+      "value": 130.966049,
+      "needed": 3838
+     }
+    ]
+   }
+  },
+  {
+   "name": "avg compares the value itself",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "a",
+      "requests": 1000,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "latency",
+        "stat": "avg",
+        "n": 1000,
+        "sum": 412000
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "a",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "latency",
+       "stat": "avg",
+       "op": "lt",
+       "value": 300
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "fail",
+    "conditions": [
+     {
+      "label": "a",
+      "outcome": "fail",
+      "good": 0,
+      "n": 1000,
+      "target": 0,
+      "value": 412,
+      "needed": 30,
+      "why": "avg 412 ms, not below 300 ms"
+     }
+    ]
+   }
+  },
+  {
+   "name": "avg of 20 answers is too few",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 20,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "a",
+      "requests": 20,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "latency",
+        "stat": "avg",
+        "n": 20,
+        "sum": 2000
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "a",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "latency",
+       "stat": "avg",
+       "op": "lt",
+       "value": 300
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "too_few",
+    "conditions": [
+     {
+      "label": "a",
+      "outcome": "too_few",
+      "good": 20,
+      "n": 20,
+      "target": 0,
+      "value": 100,
+      "needed": 30
+     }
+    ]
+   }
+  },
+  {
+   "name": "max holds at the limit",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "m",
+      "requests": 1000,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "latency",
+        "stat": "max",
+        "n": 1000,
+        "max": 10000
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "m",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "latency",
+       "stat": "max",
+       "op": "le",
+       "value": 10000
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "pass",
+    "conditions": [
+     {
+      "label": "m",
+      "outcome": "pass",
+      "good": 1000,
+      "n": 1000,
+      "target": 0,
+      "value": 10000
+     }
+    ]
+   }
+  },
+  {
+   "name": "no errors",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "e",
+      "requests": 1000,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "errors",
+        "stat": "count",
+        "n": 1000,
+        "sum": 0,
+        "so_far": 0
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "e",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "errors",
+       "stat": "count",
+       "op": "le",
+       "value": 0
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "pass",
+    "conditions": [
+     {
+      "label": "e",
+      "outcome": "pass",
+      "good": 1000,
+      "n": 1000,
+      "target": 0,
+      "value": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "errors are counted from the start of the run",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "e",
+      "requests": 1000,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "errors",
+        "stat": "count",
+        "n": 1000,
+        "sum": 0,
+        "so_far": 3
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "e",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "errors",
+       "stat": "count",
+       "op": "le",
+       "value": 0
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "fail",
+    "conditions": [
+     {
+      "label": "e",
+      "outcome": "fail",
+      "good": 0,
+      "n": 1000,
+      "target": 0,
+      "value": 3,
+      "why": "errors count 3, above 0"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a rate below the floor fails",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 9000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "r",
+      "requests": 9000,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "requests",
+        "stat": "rate",
+        "n": 9000,
+        "sum": 9000
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "r",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "requests",
+       "stat": "rate",
+       "op": "ge",
+       "value": 1000
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "fail",
+    "conditions": [
+     {
+      "label": "r",
+      "outcome": "fail",
+      "good": 0,
+      "n": 9000,
+      "target": 0,
+      "value": 900,
+      "why": "requests rate 900/s, below 1000/s"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a ramp proves no floor",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 0,
+    "target_rps": 100,
+    "requests": 9000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "r",
+      "requests": 9000,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "requests",
+        "stat": "rate",
+        "n": 9000,
+        "sum": 9000
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "r",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "requests",
+       "stat": "rate",
+       "op": "ge",
+       "value": 1000
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "unmeasured",
+    "conditions": [
+     {
+      "label": "r",
+      "outcome": "unmeasured",
+      "good": 0,
+      "n": 0,
+      "target": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "not delivered blames no target",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 900,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 100,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "r",
+      "requests": 900,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "requests",
+        "stat": "rate",
+        "n": 900,
+        "sum": 900
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "r",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "requests",
+       "stat": "rate",
+       "op": "ge",
+       "value": 1000
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "not_delivered",
+    "conditions": [],
+    "notDelivered": {
+     "invalidSeconds": 0,
+     "seconds": 10,
+     "unsentDispatch": 100,
+     "planned": 1000
+    }
+   }
+  },
+  {
+   "name": "no new connection, no handshake to judge",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "t",
+      "requests": 1000,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "tls",
+        "stat": "p95",
+        "n": 0
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "t",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "tls",
+       "stat": "p95",
+       "op": "le",
+       "value": 100
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "unmeasured",
+    "conditions": [
+     {
+      "label": "t",
+      "outcome": "unmeasured",
+      "good": 0,
+      "n": 0,
+      "target": 0.95
+     }
+    ]
+   }
+  },
+  {
+   "name": "a share of 3 in 100 has too few",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 100,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "s",
+      "requests": 100,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "custom:empty",
+        "stat": "share",
+        "n": 100,
+        "sum": 3
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "s",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "custom:empty",
+       "stat": "share",
+       "op": "lt",
+       "value": 0.02
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "too_few",
+    "conditions": [
+     {
+      "label": "s",
+      "outcome": "too_few",
+      "good": 97,
+      "n": 100,
+      "target": 0.98,
+      "value": 0.03,
+      "needed": 189
+     }
+    ]
+   }
+  },
+  {
+   "name": "a share of 25 in 1000 is not decided",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "s",
+      "requests": 1000,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "custom:empty",
+        "stat": "share",
+        "n": 1000,
+        "sum": 25
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "s",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "custom:empty",
+       "stat": "share",
+       "op": "lt",
+       "value": 0.02
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "inconclusive",
+    "conditions": [
+     {
+      "label": "s",
+      "outcome": "inconclusive",
+      "good": 975,
+      "n": 1000,
+      "target": 0.98,
+      "value": 0.025,
+      "needed": 189
+     }
+    ]
+   }
+  },
+  {
+   "name": "a share of 60 in 1000 fails",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "s",
+      "requests": 1000,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "custom:empty",
+        "stat": "share",
+        "n": 1000,
+        "sum": 60
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "s",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "custom:empty",
+       "stat": "share",
+       "op": "lt",
+       "value": 0.02
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "fail",
+    "conditions": [
+     {
+      "label": "s",
+      "outcome": "fail",
+      "good": 940,
+      "n": 1000,
+      "target": 0.98,
+      "value": 0.06,
+      "needed": 189,
+      "why": "custom:empty share 6%, not below 2%"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a condition on a workflow judges only its requests",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "fast",
+      "workflow": "one",
+      "requests": 500,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "latency",
+        "stat": "p95",
+        "n": 500,
+        "value_hist": {
+         "scale": 0,
+         "offset": 17,
+         "counts": [
+          500
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "condition": "slow",
+      "workflow": "two",
+      "requests": 500,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "latency",
+        "stat": "p95",
+        "n": 500,
+        "value_hist": {
+         "scale": 0,
+         "offset": 19,
+         "counts": [
+          500
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "fast",
+     "bounds": [
+      {
+       "metric": "latency",
+       "percentile": 95,
+       "maxMs": 300
+      }
+     ],
+     "workflows": [
+      "one"
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "pass",
+    "conditions": [
+     {
+      "label": "fast (one)",
+      "outcome": "pass",
+      "good": 500,
+      "n": 500,
+      "target": 0.95,
+      "value": 253.038959,
+      "needed": 73
+     }
+    ]
+   }
+  },
+  {
+   "name": "the other workflow breaks the same bound",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "fast",
+      "workflow": "one",
+      "requests": 500,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "latency",
+        "stat": "p95",
+        "n": 500,
+        "value_hist": {
+         "scale": 0,
+         "offset": 17,
+         "counts": [
+          500
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "condition": "slow",
+      "workflow": "two",
+      "requests": 500,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "latency",
+        "stat": "p95",
+        "n": 500,
+        "value_hist": {
+         "scale": 0,
+         "offset": 19,
+         "counts": [
+          500
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "slow",
+     "bounds": [
+      {
+       "metric": "latency",
+       "percentile": 95,
+       "maxMs": 300
+      }
+     ],
+     "workflows": [
+      "two"
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "fail",
+    "conditions": [
+     {
+      "label": "slow (two)",
+      "outcome": "fail",
+      "good": 0,
+      "n": 500,
+      "target": 0.95,
+      "value": 1012.155836,
+      "needed": 73,
+      "why": "p95 1012.156 ms, above 300 ms"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a summary of the previous engine has no scopes",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0
+   },
+   "conditions": [
+    {
+     "label": "fast",
+     "bounds": [
+      {
+       "metric": "latency",
+       "percentile": 95,
+       "maxMs": 300
+      }
+     ],
+     "workflows": [
+      "one"
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "pass",
+    "conditions": []
+   }
+  },
+  {
+   "name": "nobody carried the label",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "p",
+      "labels": {
+       "tier": "premium"
+      },
+      "requests": 0,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "latency",
+        "stat": "p95",
+        "n": 0
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "p",
+     "bounds": [
+      {
+       "metric": "latency",
+       "percentile": 95,
+       "maxMs": 300
+      }
+     ],
+     "labels": {
+      "tier": "premium"
+     }
+    }
+   ],
+   "expect": {
+    "outcome": "unmeasured",
+    "conditions": [
+     {
+      "label": "p",
+      "outcome": "unmeasured",
+      "good": 0,
+      "n": 0,
+      "target": 0.95
+     }
+    ]
+   }
+  },
+  {
+   "name": "failed iterations are left out, errors still fail the stage",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 1000,
+    "failed_rate": 0.5,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "o",
+      "requests": 1000,
+      "failed": 500,
+      "limits": [
+       {
+        "metric": "iteration_active",
+        "stat": "p95",
+        "n": 500,
+        "left_out": 500,
+        "value_hist": {
+         "scale": 0,
+         "offset": 16,
+         "counts": [
+          500
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "o",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "iteration",
+       "stat": "p95",
+       "op": "le",
+       "value": 5000,
+       "time": "active"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "fail",
+    "conditions": [
+     {
+      "label": "o",
+      "outcome": "pass",
+      "good": 500,
+      "n": 500,
+      "target": 0.95,
+      "value": 126.519479,
+      "needed": 73
+     },
+     {
+      "label": "errors (default)",
+      "outcome": "fail",
+      "good": 500,
+      "n": 1000,
+      "target": 0.95
+     }
+    ]
+   }
+  },
+  {
+   "name": "each operation has its own count",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "n",
+      "operation": "a",
+      "requests": 500,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "errors",
+        "stat": "count",
+        "n": 500,
+        "sum": 0,
+        "so_far": 0
+       }
+      ]
+     },
+     {
+      "condition": "n",
+      "operation": "b",
+      "requests": 500,
+      "failed": 12,
+      "limits": [
+       {
+        "metric": "errors",
+        "stat": "count",
+        "n": 500,
+        "sum": 12,
+        "so_far": 12
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "n",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "errors",
+       "stat": "count",
+       "op": "le",
+       "value": 10
+      }
+     ],
+     "operations": [
+      "a",
+      "b"
+     ],
+     "each": "operation"
+    }
+   ],
+   "expect": {
+    "outcome": "fail",
+    "conditions": [
+     {
+      "label": "n (a)",
+      "outcome": "pass",
+      "good": 500,
+      "n": 500,
+      "target": 0,
+      "value": 0
+     },
+     {
+      "label": "n (b)",
+      "outcome": "fail",
+      "good": 0,
+      "n": 500,
+      "target": 0,
+      "value": 12,
+      "why": "errors count 12, above 10"
+     }
+    ]
+   }
+  },
+  {
+   "name": "without each the rows add up",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "n",
+      "operation": "a",
+      "requests": 500,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "errors",
+        "stat": "count",
+        "n": 500,
+        "sum": 0,
+        "so_far": 0
+       }
+      ]
+     },
+     {
+      "condition": "n",
+      "operation": "b",
+      "requests": 500,
+      "failed": 12,
+      "limits": [
+       {
+        "metric": "errors",
+        "stat": "count",
+        "n": 500,
+        "sum": 12,
+        "so_far": 12
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "n",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "errors",
+       "stat": "count",
+       "op": "le",
+       "value": 11
+      }
+     ],
+     "operations": [
+      "a",
+      "b"
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "fail",
+    "conditions": [
+     {
+      "label": "n",
+      "outcome": "fail",
+      "good": 0,
+      "n": 1000,
+      "target": 0,
+      "value": 12,
+      "why": "errors count 12, above 11"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a size between two limits",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "b",
+      "requests": 1000,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "body_in",
+        "stat": "avg",
+        "n": 1000,
+        "sum": 500000
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "b",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "body_in",
+       "stat": "avg",
+       "op": "between",
+       "value": 1000,
+       "high": 200000
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "fail",
+    "conditions": [
+     {
+      "label": "b",
+      "outcome": "fail",
+      "good": 0,
+      "n": 1000,
+      "target": 0,
+      "value": 500,
+      "needed": 30,
+      "why": "body in avg 500 B, outside 1000 B…200000 B"
+     }
+    ]
+   }
+  },
+  {
+   "name": "late starts do not excuse a slow tail",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 10000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 100,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "tail",
+      "requests": 10000,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "latency",
+        "stat": "p99.9",
+        "n": 10000,
+        "value_hist": {
+         "scale": 0,
+         "offset": 22,
+         "counts": [
+          10000
+         ]
+        }
+       }
+      ]
+     }
+    ],
+    "lateness_ms": 100
+   },
+   "conditions": [
+    {
+     "label": "tail",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "latency",
+       "stat": "p99.9",
+       "op": "le",
+       "value": 3000
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "fail",
+    "conditions": [
+     {
+      "label": "tail",
+      "outcome": "fail",
+      "good": 0,
+      "n": 10000,
+      "target": 0.999,
+      "value": 8382.504954,
+      "needed": 3838,
+      "why": "p99.9 8382.505 ms, above 3000 ms"
+     }
+    ],
+    "notDelivered": {
+     "invalidSeconds": 0,
+     "seconds": 10,
+     "unsentDispatch": 100,
+     "planned": 1000
+    }
+   }
+  },
+  {
+   "name": "a warning does not fail the stage",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 1000,
+    "failed_rate": 0.003,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "e",
+      "requests": 1000,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "errors",
+        "stat": "count",
+        "n": 1000,
+        "sum": 3,
+        "so_far": 3
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "e",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "errors",
+       "stat": "count",
+       "op": "le",
+       "value": 0
+      }
+     ],
+     "severity": "warn"
+    }
+   ],
+   "expect": {
+    "outcome": "pass",
+    "conditions": [
+     {
+      "label": "e",
+      "outcome": "fail",
+      "good": 0,
+      "n": 1000,
+      "target": 0,
+      "level": "warn",
+      "value": 3,
+      "why": "errors count 3, above 0"
+     }
+    ]
+   }
+  },
+  {
+   "name": "lost slots are misses of the latency",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 900,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 100,
+    "scopes": [
+     {
+      "condition": "a",
+      "unsent_slot": 100,
+      "requests": 900,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "latency",
+        "stat": "p95",
+        "n": 900,
+        "value_hist": {
+         "scale": 0,
+         "offset": 16,
+         "counts": [
+          900
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "a",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "latency",
+       "stat": "p95",
+       "op": "le",
+       "value": 300
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "fail",
+    "conditions": [
+     {
+      "label": "a",
+      "outcome": "fail",
+      "good": 900,
+      "n": 1000,
+      "target": 0.95,
+      "value": 126.558462,
+      "needed": 73,
+      "why": "p95 900 of 1000 within the limit"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a condition on a workflow without rows of its own only stops the run",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "fast",
+      "workflow": "one",
+      "requests": 500,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "latency",
+        "stat": "p95",
+        "n": 500,
+        "value_hist": {
+         "scale": 0,
+         "offset": 17,
+         "counts": [
+          500
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "condition": "slow",
+      "workflow": "two",
+      "requests": 500,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "latency",
+        "stat": "p95",
+        "n": 500,
+        "value_hist": {
+         "scale": 0,
+         "offset": 19,
+         "counts": [
+          500
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "fast",
+     "bounds": [
+      {
+       "metric": "latency",
+       "percentile": 95,
+       "maxMs": 300
+      }
+     ],
+     "workflows": [
+      "one"
+     ]
+    },
+    {
+     "label": "other",
+     "bounds": [
+      {
+       "metric": "latency",
+       "percentile": 95,
+       "maxMs": 300
+      }
+     ],
+     "workflows": [
+      "three"
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "pass",
+    "conditions": [
+     {
+      "label": "fast (one)",
+      "outcome": "pass",
+      "good": 500,
+      "n": 500,
+      "target": 0.95,
+      "value": 253.038959,
+      "needed": 73
+     }
+    ]
+   }
+  },
+  {
+   "name": "20 passes of a group among 10000 requests are too few",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 10000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "order",
+      "workflow": "buy",
+      "requests": 10000,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "group_duration",
+        "stat": "p95",
+        "n": 20,
+        "value_hist": {
+         "scale": 0,
+         "offset": 16,
+         "counts": [
+          20
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "order",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "group_duration",
+       "stat": "p95",
+       "op": "le",
+       "value": 3000,
+       "groups": [
+        "checkout"
+       ]
+      }
+     ],
+     "workflows": [
+      "buy"
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "too_few",
+    "conditions": [
+     {
+      "label": "order (buy)",
+      "outcome": "too_few",
+      "good": 20,
+      "n": 20,
+      "target": 0.95,
+      "value": 124.43217,
+      "needed": 73
+     }
+    ]
+   }
+  },
+  {
+   "name": "a slow group names its path",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 10000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "order",
+      "workflow": "buy",
+      "requests": 10000,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "group_response",
+        "stat": "p95",
+        "n": 100,
+        "value_hist": {
+         "scale": 0,
+         "offset": 16,
+         "counts": [
+          100
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "order",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "group_response",
+       "stat": "p95",
+       "op": "le",
+       "value": 50,
+       "groups": [
+        "checkout"
+       ]
+      }
+     ],
+     "workflows": [
+      "buy"
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "fail",
+    "conditions": [
+     {
+      "label": "order (buy)",
+      "outcome": "fail",
+      "good": 0,
+      "n": 100,
+      "target": 0.95,
+      "value": 126.169179,
+      "needed": 73,
+      "why": "group response p95 (checkout) 126.169 ms, above 50 ms"
+     }
+    ]
+   }
+  },
+  {
+   "name": "failed passes of a group are outside the bound",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 10000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "order",
+      "workflow": "buy",
+      "requests": 10000,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "group_duration",
+        "stat": "p95",
+        "n": 100,
+        "missed": 10,
+        "value_hist": {
+         "scale": 0,
+         "offset": 16,
+         "counts": [
+          90
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "order",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "group_duration",
+       "stat": "p95",
+       "op": "le",
+       "value": 3000,
+       "groups": [
+        "checkout"
+       ]
+      }
+     ],
+     "workflows": [
+      "buy"
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "fail",
+    "conditions": [
+     {
+      "label": "order (buy)",
+      "outcome": "fail",
+      "good": 90,
+      "n": 100,
+      "target": 0.95,
+      "value": 126.607207,
+      "needed": 73,
+      "why": "group duration p95 (checkout) 90 of 100 within the limit"
+     }
+    ]
+   }
+  },
+  {
+   "name": "an average of a group is of its successful passes",
+   "stage": {
+    "id": "s",
+    "duration_s": 10,
+    "start_rps": 100,
+    "target_rps": 100,
+    "requests": 10000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 100,
+     "p95": 100,
+     "p99": 100
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "scopes": [
+     {
+      "condition": "order",
+      "workflow": "buy",
+      "requests": 10000,
+      "failed": 0,
+      "limits": [
+       {
+        "metric": "group_duration",
+        "stat": "avg",
+        "n": 90,
+        "sum": 9000,
+        "left_out": 10
+       }
+      ]
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "order",
+     "bounds": [],
+     "limits": [
+      {
+       "metric": "group_duration",
+       "stat": "avg",
+       "op": "le",
+       "value": 3000,
+       "groups": [
+        "checkout"
+       ]
+      }
+     ],
+     "workflows": [
+      "buy"
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "pass",
+    "conditions": [
+     {
+      "label": "order (buy)",
+      "outcome": "pass",
+      "good": 90,
+      "n": 90,
+      "target": 0,
+      "value": 100,
+      "needed": 30
+     }
+    ]
+   }
+  }
+ ]
+}

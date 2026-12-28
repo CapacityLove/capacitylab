@@ -1,0 +1,100 @@
+openapi: 3.1.0
+info:
+  title: Разделённое
+  version: '1'
+servers:
+- url: /v2
+paths:
+  /items/{id}:
+    $ref: paths/item.yaml#/item
+  /search:
+    get:
+      operationId: search
+      parameters:
+      - name: filter
+        in: query
+        required: true
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          required:
+          - color
+          properties:
+            color:
+              type: string
+              examples:
+              - red
+      - name: ids
+        in: query
+        required: true
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+          examples:
+          - - 3
+            - 4
+      - name: json
+        in: query
+        required: true
+        content:
+          application/json:
+            example:
+              a: 1
+      responses:
+        2XX:
+          description: ok
+      security:
+      - cookieKey: []
+        headerKey: []
+  /upload:
+    post:
+      operationId: upload
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: ok
+  /xml:
+    get:
+      operationId: byQueryKey
+      security:
+      - queryKey: []
+      responses:
+        '200':
+          description: ok
+    post:
+      operationId: sendXml
+      requestBody:
+        content:
+          application/xml:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: ok
+components:
+  securitySchemes:
+    cookieKey:
+      type: apiKey
+      in: cookie
+      name: SESSION
+    headerKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+    queryKey:
+      type: apiKey
+      in: query
+      name: key

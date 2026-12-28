@@ -1,0 +1,25 @@
+# То, чему места пока нет: функции, условия, вероятность, другие движки
+config:
+  target: https://shop.example.com
+  processor: ./functions.js
+  phases: [{ duration: 1m, arrivalRate: 1 }]
+  plugins: { publish-metrics: [{ type: datadog, apiKey: "dd-live-1234567890abcdef" }] }
+  payload: { path: C:\data\missing.csv, fields: [sku] }
+scenarios:
+  - name: hard
+    beforeScenario: prepare
+    flow:
+      - function: makeSignature
+      - get: { url: /catalog, beforeRequest: sign, capture: { regexp: "csrf' value='(.*?)'", as: csrf } }
+      - post: { url: /cart, form: { csrf: "{{ csrf }}" } }
+      - get: { url: "/api/products/{{ sku }}" }
+      - get: { url: /old, ifTrue: "sku == 'x'" }
+      - get: { url: /orders }
+        probability: 30
+      - loop: [{ get: { url: "/api/products/{{ $loopElement }}" } }]
+        over: [7, 8]
+      - loop: [{ get: { url: /api/products } }]
+        whileTrue: notReady
+  - name: chat
+    engine: socketio
+    flow: [{ emit: { channel: a, data: b } }]

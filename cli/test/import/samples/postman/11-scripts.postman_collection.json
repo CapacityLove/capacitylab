@@ -1,0 +1,128 @@
+{
+	"info": {
+		"_postman_id": "5b1c0de0-0000-4000-8000-000000000011",
+		"name": "Скрипты",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Вход по условию",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "https://shop.example.com/api/login",
+					"path": [
+						"api",
+						"login"
+					],
+					"protocol": "https",
+					"host": [
+						"shop",
+						"example",
+						"com"
+					]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"password\":\"Cond-Pw-1\"}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				}
+			},
+			"response": [],
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"if (pm.response.code === 200) {",
+							"    pm.environment.set(\"token2\", pm.response.json().token);",
+							"}"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Кто я",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "https://shop.example.com/api/orders",
+					"path": [
+						"api",
+						"orders"
+					],
+					"protocol": "https",
+					"host": [
+						"shop",
+						"example",
+						"com"
+					]
+				},
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{token2}}",
+							"type": "string"
+						}
+					]
+				}
+			},
+			"response": [],
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.execution.setNextRequest(\"Товар\");"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "Товар",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "https://shop.example.com/api/products/5",
+					"path": [
+						"api",
+						"products",
+						"5"
+					],
+					"protocol": "https",
+					"host": [
+						"shop",
+						"example",
+						"com"
+					]
+				}
+			},
+			"response": [],
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.sendRequest(\"https://shop.example.com/x\", () => {});",
+							"console.log(\"тест\");"
+						]
+					}
+				}
+			]
+		}
+	]
+}

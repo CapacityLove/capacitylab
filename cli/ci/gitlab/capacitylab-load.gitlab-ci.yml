@@ -1,0 +1,50 @@
+# Load test with CapacityLab. Every run is charged: the job starts by hand, or by itself on a release tag.
+# Include it from .gitlab-ci.yml:   include: [{local: capacitylab-load.gitlab-ci.yml}]
+# CAPACITYLAB_KEY and the secrets {{folder}}/ declares: masked, protected CI/CD variables. A merge request from a fork
+# does not see them.
+variables:
+  LOAD_FOLDER: {{folder}}
+  LOAD_PROFILE: release
+  LOAD_ENV: "" # an environment of the folder
+  LOAD_TARGETS: "" # --target values, separated by spaces
+  LOAD_MAX_PRICE: "" # credits (10) or dollars (2usd)
+  LOAD_CLI_VERSION: "{{version}}"
+  LOAD_FAIL_ON: verdict # breakage: only a run that gave no result fails the job; never
+
+capacitylab-load:
+  stage: test
+  image: debian:12
+  resource_group: load-test # one run against the stand at a time
+  timeout: 2h # longer than the run and the wait for its slot
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v/
+    - when: manual
+      allow_failure: true
+  before_script:
+    - command -v curl >/dev/null || { apt-get update -qq && apt-get install -y -qq curl ca-certificates >/dev/null; }
+    - curl -fsSL https://capacitylab.dev/install.sh | sh -s -- --version "$LOAD_CLI_VERSION"
+  script:
+    - export PATH="$HOME/.local/bin:$PATH"
+    - set -- --cloud --profile "$LOAD_PROFILE" --tag "$CI_COMMIT_SHA" --wait-for-slot 30m
+    - if [ -n "$LOAD_ENV" ]; then set -- "$@" --env "$LOAD_ENV"; fi
+    - if [ -n "$LOAD_MAX_PRICE" ]; then set -- "$@" --max-price "$LOAD_MAX_PRICE"; fi
+    - for target in $LOAD_TARGETS; do set -- "$@" --target "$target"; done
+    - code=0
+    - >
+      capacitylab-load run "$LOAD_FOLDER" "$@" --events capacitylab-events.jsonl --dotenv capacitylab.env
+      --markdown capacitylab.md --summary capacitylab.json --junit capacitylab.xml || code=$?
+    - |
+      case "$LOAD_FAIL_ON:$code" in
+        breakage:3 | breakage:10 | never:*) exit 0 ;;
+        *) exit "$code" ;;
+      esac
+  after_script: # a cancelled job stops its run
+    - |
+      run=$(sed -n 's/.*"run_id":"\([^"]*\)".*/\1/p' capacitylab-events.jsonl 2>/dev/null | head -n 1)
+      if [ "$CI_JOB_STATUS" = canceled ] && [ -n "$run" ]; then "$HOME/.local/bin/capacitylab-load" stop "$run"; fi
+  artifacts:
+    when: always
+    paths: [capacitylab.md, capacitylab.json]
+    reports:
+      junit: capacitylab.xml
+      dotenv: capacitylab.env # LOAD_OUTCOME, LOAD_RUN_ID, LOAD_P95_MS and others for the next jobs

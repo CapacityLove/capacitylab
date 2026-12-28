@@ -1,0 +1,8 @@
+item:
+  get:
+    operationId: getItem
+    responses:
+      '200':
+        description: ok
+  parameters:
+  - $ref: ../common.yaml#/id

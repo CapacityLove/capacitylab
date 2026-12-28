@@ -1,0 +1,115 @@
+// A made-up table game for tests: a lobby, seats, speeches in turn, a vote.
+syntax = "proto3";
+
+package table.v1;
+
+message ClientMessage {
+  uint32 request_id = 1;
+  oneof body {
+    JoinLobby join_lobby = 2;
+    StartGame start_game = 3;
+    Heartbeat heartbeat = 4;
+    Nominate nominate = 5;
+    Vote vote = 6;
+    SkipSpeech skip_speech = 7;
+    Note note = 8;
+  }
+}
+
+message JoinLobby {
+  string lobby_id = 1;
+}
+
+message StartGame {
+  bool without_host = 1;
+  repeated Role roles = 2;
+}
+
+message Heartbeat {
+  int64 timestamp = 1;
+}
+
+message Nominate {
+  int32 target_seat = 1;
+}
+
+message Vote {
+  int32 candidate_seat = 1;
+}
+
+message SkipSpeech {}
+
+message Note {
+  bytes sealed = 1;
+  double weight = 2;
+}
+
+message ServerMessage {
+  uint32 request_id = 1;
+  oneof body {
+    RequestAck request_ack = 2;
+    Error error = 3;
+    RoleAssignment role_assignment = 4;
+    PhaseChange phase_change = 5;
+    GameEnd game_end = 6;
+    Lobby lobby = 7;
+  }
+}
+
+message RequestAck {}
+
+message Error {
+  string code = 1;
+  optional string detail = 2;
+}
+
+message RoleAssignment {
+  int32 seat_number = 1;
+  Role role = 2;
+}
+
+message PhaseChange {
+  GamePhase phase = 1;
+  int32 round_number = 2;
+  int32 current_speaker_seat = 3;
+  BallotStep ballot_step = 4;
+  repeated int32 tiebreak_candidates = 5;
+  int64 ends_at_ms = 6;
+}
+
+message GameEnd {
+  Role winner = 1;
+  repeated int32 survivors = 2;
+}
+
+message Lobby {
+  string id = 1;
+  repeated Player players = 2;
+  optional int32 host_seat = 3;
+}
+
+message Player {
+  string name = 1;
+  int32 seat = 2;
+  bool ready = 3;
+  float rating = 4;
+}
+
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  ROLE_CITIZEN = 1;
+  ROLE_RIVAL = 2;
+}
+
+enum GamePhase {
+  GAME_PHASE_UNSPECIFIED = 0;
+  GAME_PHASE_LOBBY = 1;
+  GAME_PHASE_SPEAKING = 2;
+  GAME_PHASE_VOTING = 3;
+}
+
+enum BallotStep {
+  BALLOT_STEP_UNSPECIFIED = 0;
+  BALLOT_STEP_OPEN = 1;
+  BALLOT_STEP_TIEBREAK = 2;
+}

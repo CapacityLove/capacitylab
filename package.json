@@ -1,0 +1,33 @@
+{
+  "name": "capacitylab",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "sh scripts/build.sh",
+    "load": "bun cli/cli.ts",
+    "test": "bun test --parallel=4 --timeout 30000 cli/test landing",
+    "typecheck": "tsc -p cli/tsconfig.json --noEmit && effect-tsgo diagnostics --project cli/tsconfig.json --strict --severity error,warning",
+    "format": "biome format --write",
+    "format:check": "biome format",
+    "engine": "sh scripts/check-engine.sh"
+  },
+  "dependencies": {
+    "@effect/platform-bun": "4.2.1",
+    "@swaggerexpert/jsonpath": "4.0.5",
+    "acorn": "8.19.2",
+    "effect": "4.2.1",
+    "graphql": "16.11.0",
+    "padvinder": "0.9.0",
+    "protobufjs": "8.8.1",
+    "saxes": "6.0.0",
+    "yaml": "2.9.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@effect/tsgo": "0.78.0",
+    "@types/bun": "latest",
+    "ajv": "8.20.0",
+    "typescript": "7.0.2"
+  }
+}

@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=https://capacitylab.dev/schemas/load-folder/1/arazzo.json
+arazzo: "1.1.0"
+info: {title: "Login and orders", version: "1"}
+sourceDescriptions:
+  - {name: target, url: "./openapi.yaml", type: openapi}
+workflows:
+  - workflowId: orders
+    summary: "Log in and read the orders"
+    inputs: {type: object, properties: {password: {type: string}}}
+    steps:
+      - stepId: login
+        operationPath: "{$sourceDescriptions.target.url}#/paths/~1login/post"
+        requestBody:
+          contentType: "application/json"
+          payload: {email: "loadtest@{{app}}", password: "$inputs.password"}
+        x-capacitylab-client:
+          pause: {after: 1s-3s}          # a person reads the page
+        successCriteria: [{condition: "$statusCode == 200"}]
+        outputs: {token: "$response.body#/token"}
+      - stepId: orders
+        operationPath: "{$sourceDescriptions.target.url}#/paths/~1orders/get"
+        parameters:
+          - {name: Authorization, in: header, value: "Bearer {$steps.login.outputs.token}"}
+        successCriteria: [{condition: "$statusCode == 200"}]
+x-capacitylab-load:
+  schema: "capacitylab.workload-arazzo/1"
+  region: "fra"                  # where the load comes from; ask your user where their users are
+  model: {kind: open, nominalRate: 2}    # a sample, not your load: take the rate from your traffic
+  mix: {orders: 1}
+  objective: {kind: none}
+  units:
+    orders: {one: "order check", many: "order checks"}
+  inputs:
+    orders:
+      password: {kind: secret, name: LOGIN_PASSWORD}
+  secrets: [LOGIN_PASSWORD]
+  correlation:
+    loadRunIdHeader: "x-capacitylab-load-run-id"
+    profile: "capacitylab_target_telemetry"
+    traceContext: "w3c"
+  stop:
+    when:
+      - p95: 800ms
+        errors: 5%
+  runs:
+    smoke: {rps: 1, duration: 30s, tags: [smoke]}
+    release: {rps: 2, duration: 10m, gate: true, tags: [release]}

@@ -1,0 +1,528 @@
+{
+  "cases": [
+    {
+      "name": "fast replies pass",
+      "stage": {
+        "unanswered": 0,
+        "requests": 0,
+        "failed": 0,
+        "rooms_played": 4,
+        "rooms_failed": 0,
+        "reply_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            400
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "reply_p95\u003c800ms",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "reply_p95\u003c800ms",
+            "outcome": "pass",
+            "good": 400,
+            "n": 400,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "slow replies fail",
+      "stage": {
+        "unanswered": 0,
+        "requests": 0,
+        "failed": 0,
+        "rooms_played": 4,
+        "rooms_failed": 0,
+        "reply_hist": {
+          "scale": 0,
+          "offset": 21,
+          "counts": [
+            400
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "reply_p95\u003c800ms",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "reply_p95\u003c800ms",
+            "outcome": "fail",
+            "good": 0,
+            "n": 400,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "unanswered moves are bad replies",
+      "stage": {
+        "unanswered": 200,
+        "requests": 0,
+        "failed": 0,
+        "rooms_played": 4,
+        "rooms_failed": 0,
+        "reply_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            200
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "reply_p95\u003c800ms",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "reply_p95\u003c800ms",
+            "outcome": "fail",
+            "good": 200,
+            "n": 400,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "few replies are too few",
+      "stage": {
+        "unanswered": 0,
+        "requests": 0,
+        "failed": 0,
+        "rooms_played": 4,
+        "rooms_failed": 0,
+        "reply_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            30
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "reply_p95\u003c800ms",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "too_few",
+        "conditions": [
+          {
+            "label": "reply_p95\u003c800ms",
+            "outcome": "too_few",
+            "good": 30,
+            "n": 30,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "replies near the objective are inconclusive",
+      "stage": {
+        "unanswered": 0,
+        "requests": 0,
+        "failed": 0,
+        "rooms_played": 4,
+        "rooms_failed": 0,
+        "reply_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            380,
+            0,
+            0,
+            0,
+            0,
+            20
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "reply_p95\u003c800ms",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "inconclusive",
+        "conditions": [
+          {
+            "label": "reply_p95\u003c800ms",
+            "outcome": "inconclusive",
+            "good": 380,
+            "n": 400,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "errors without their sample do not block replies",
+      "stage": {
+        "unanswered": 0,
+        "requests": 10,
+        "failed": 0,
+        "rooms_played": 4,
+        "rooms_failed": 0,
+        "reply_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            400
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "reply_p95\u003c800ms",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 800 }]
+        },
+        {
+          "label": "errors\u003c5%", "bounds": [],
+          "errorRatio": 0.05
+        }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "reply_p95\u003c800ms",
+            "outcome": "pass",
+            "good": 400,
+            "n": 400,
+            "target": 0.95
+          },
+          {
+            "label": "errors\u003c5%",
+            "outcome": "pass",
+            "good": 10,
+            "n": 10,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "errors fail even beside passing replies",
+      "stage": {
+        "unanswered": 0,
+        "requests": 200,
+        "failed": 60,
+        "rooms_played": 4,
+        "rooms_failed": 0,
+        "reply_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            400
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "reply_p95\u003c800ms",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 800 }]
+        },
+        {
+          "label": "errors\u003c5%", "bounds": [],
+          "errorRatio": 0.05
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "reply_p95\u003c800ms",
+            "outcome": "pass",
+            "good": 400,
+            "n": 400,
+            "target": 0.95
+          },
+          {
+            "label": "errors\u003c5%",
+            "outcome": "fail",
+            "good": 140,
+            "n": 200,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "errors alone without a sample are too few",
+      "stage": {
+        "unanswered": 0,
+        "requests": 10,
+        "failed": 0,
+        "rooms_played": 4,
+        "rooms_failed": 0
+      },
+      "conditions": [
+        {
+          "label": "errors\u003c5%", "bounds": [],
+          "errorRatio": 0.05
+        }
+      ],
+      "expect": {
+        "outcome": "too_few",
+        "conditions": [
+          {
+            "label": "errors\u003c5%",
+            "outcome": "too_few",
+            "good": 10,
+            "n": 10,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "errors alone pass",
+      "stage": {
+        "unanswered": 0,
+        "requests": 400,
+        "failed": 1,
+        "rooms_played": 4,
+        "rooms_failed": 0
+      },
+      "conditions": [
+        {
+          "label": "errors\u003c5%", "bounds": [],
+          "errorRatio": 0.05
+        }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "errors\u003c5%",
+            "outcome": "pass",
+            "good": 399,
+            "n": 400,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "two failed rooms fail the stage",
+      "stage": {
+        "unanswered": 0,
+        "requests": 0,
+        "failed": 0,
+        "rooms_played": 8,
+        "rooms_failed": 2,
+        "reply_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            400
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "reply_p95\u003c800ms",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "reply_p95\u003c800ms",
+            "outcome": "pass",
+            "good": 400,
+            "n": 400,
+            "target": 0.95
+          },
+          {
+            "label": "rooms",
+            "outcome": "fail",
+            "good": 6,
+            "n": 8,
+            "target": 0.9
+          }
+        ]
+      }
+    },
+    {
+      "name": "one failed room of eight does not",
+      "stage": {
+        "unanswered": 0,
+        "requests": 0,
+        "failed": 0,
+        "rooms_played": 8,
+        "rooms_failed": 1,
+        "reply_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            400
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "reply_p95\u003c800ms",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "reply_p95\u003c800ms",
+            "outcome": "pass",
+            "good": 400,
+            "n": 400,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "ten percent of rooms: 3 of 30 fail",
+      "stage": {
+        "unanswered": 0,
+        "requests": 0,
+        "failed": 0,
+        "rooms_played": 30,
+        "rooms_failed": 3,
+        "reply_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            400
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "reply_p95\u003c800ms",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "reply_p95\u003c800ms",
+            "outcome": "pass",
+            "good": 400,
+            "n": 400,
+            "target": 0.95
+          },
+          {
+            "label": "rooms",
+            "outcome": "fail",
+            "good": 27,
+            "n": 30,
+            "target": 0.9
+          }
+        ]
+      }
+    },
+    {
+      "name": "2 of 30 rooms do not fail",
+      "stage": {
+        "unanswered": 0,
+        "requests": 0,
+        "failed": 0,
+        "rooms_played": 30,
+        "rooms_failed": 2,
+        "reply_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            400
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "reply_p95\u003c800ms",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "reply_p95\u003c800ms",
+            "outcome": "pass",
+            "good": 400,
+            "n": 400,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "scoped objectives are not judged",
+      "stage": {
+        "unanswered": 0,
+        "requests": 0,
+        "failed": 0,
+        "rooms_played": 4,
+        "rooms_failed": 0,
+        "reply_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            400
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "reply_p95\u003c800ms",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 800 }]
+        },
+        {
+          "label": "login",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 1 }],
+          "operations": [
+            "login"
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "reply_p95\u003c800ms",
+            "outcome": "pass",
+            "good": 400,
+            "n": 400,
+            "target": 0.95
+          }
+        ]
+      }
+    }
+  ]
+}

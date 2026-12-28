@@ -1,0 +1,71 @@
+# CapacityLab
+
+Load tests from files in your repository. You describe what a user does, CapacityLab sends that load from your own
+machine and tells you whether the service held it.
+
+No account is needed, and a local run sends nothing to CapacityLab.
+
+## First run
+
+You need [Go](https://go.dev/dl/) 1.26 or newer and [Bun](https://bun.sh) 1.4. Linux and macOS.
+
+```bash
+bun install
+bun run build
+export PATH="$PWD/dist:$PATH"
+```
+
+Start a small service to test against, in another terminal:
+
+```bash
+capacitylab-load echo --port 8099
+```
+
+Make a scenario and run it:
+
+```bash
+capacitylab-load init LOAD
+capacitylab-load local run LOAD --target http://127.0.0.1:8099 --rps 20 --duration 10s --report report.html
+```
+
+You get a verdict, the response times of each step, and `report.html` to open or send. Then edit
+`LOAD/scenario.arazzo.yaml` to do what your users do, and point `--target` at your service. Only test systems you are
+allowed to load.
+
+## What it does
+
+- **Scenarios** in [Arazzo](https://spec.openapis.org/arazzo/latest.html): steps, extracted values, data from CSV and
+  JSON, weights, pauses. Or write them in TypeScript with `sdk/load`.
+- **Protocols:** HTTP, WebSocket, server-sent events, WebRTC voice.
+- **Load:** a constant rate, stages, a fixed number of users, or `--search` to find the rate at which the service breaks.
+- **Verdicts:** limits on response time and errors, a baseline to compare with, and an exit code for CI.
+- **Import** from k6, JMeter, Artillery, Postman, OpenAPI, curl and HAR, with a report of what did not fit:
+  `capacitylab-load import --help`.
+
+A few features of the format need the engine of the cloud: `local run` then stops and names the feature.
+
+The scenario format is described in [landing/site/docs/load-format.md](landing/site/docs/load-format.md), the results in
+[landing/site/docs/results.md](landing/site/docs/results.md).
+
+## Open and paid
+
+Everything in this repository is free, including commercial use. [CapacityLab Cloud](https://capacitylab.dev) is the paid
+part: it runs the same scenario from several regions and keeps the history of your runs. The commands `run`, `status`,
+`runs` and the like talk to the cloud and need `capacitylab-load login`. The commands under `local` do not.
+
+## Layout
+
+| Folder | What is there |
+|---|---|
+| `cli/` | The program: reads scenarios, starts runs, prints and renders results |
+| `shared/` | What the CLI and the cloud share: the plan, limits, analysis |
+| `generator/engine/` | The engine that sends the load, in Go |
+| `sdk/load/` | Scenarios in TypeScript |
+| `enterprise/` | An image and a Helm chart for closed networks |
+| `landing/site/docs/` | Documentation |
+
+Checks: `bun run test`, `bun run typecheck`, `bun run engine`.
+
+## License
+
+[Apache 2.0](LICENSE)

@@ -1,0 +1,450 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Shop API",
+    "version": "1.4.0"
+  },
+  "tags": [
+    {
+      "name": "catalog"
+    },
+    {
+      "name": "orders"
+    }
+  ],
+  "paths": {
+    "/products": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "listProducts",
+        "summary": "Товары",
+        "security": [],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": true,
+            "type": "integer",
+            "default": 1
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": true,
+            "type": "string",
+            "enum": [
+              "price",
+              "name"
+            ]
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "name": "X-Region",
+            "in": "header",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ok"
+          },
+          "206": {
+            "description": "часть"
+          }
+        }
+      }
+    },
+    "/products/{productId}": {
+      "parameters": [
+        {
+          "name": "productId",
+          "in": "path",
+          "required": true,
+          "type": "integer",
+          "enum": [
+            42
+          ]
+        }
+      ],
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "operationId": "getProduct",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "ok"
+          },
+          "default": {
+            "description": "ошибка",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          }
+        }
+      }
+    },
+    "/orders": {
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "operationId": "listOrders",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "default": [
+              1,
+              2
+            ],
+            "collectionFormat": "multi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ok"
+          },
+          "default": {
+            "description": "ошибка",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "operationId": "createOrder",
+        "consumes": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/NewOrder"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "ok"
+          },
+          "default": {
+            "description": "ошибка",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          }
+        }
+      }
+    },
+    "/orders/{orderId}": {
+      "parameters": [
+        {
+          "name": "orderId",
+          "in": "path",
+          "required": true,
+          "type": "integer",
+          "format": "int64"
+        }
+      ],
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "operationId": "getOrder",
+        "responses": {
+          "200": {
+            "description": "ok"
+          },
+          "default": {
+            "description": "ошибка",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "orders"
+        ],
+        "operationId": "deleteOrder",
+        "responses": {
+          "204": {
+            "description": "ok"
+          },
+          "default": {
+            "description": "ошибка",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          }
+        }
+      }
+    },
+    "/checkout": {
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "operationId": "checkout",
+        "responses": {
+          "200": {
+            "description": "ok"
+          },
+          "default": {
+            "description": "ошибка",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          }
+        }
+      }
+    },
+    "/login": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "operationId": "login",
+        "security": [],
+        "consumes": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/Login"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "?"
+          }
+        }
+      }
+    },
+    "/cart": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "operationId": "addToCart",
+        "summary": "Положить в корзину",
+        "responses": {
+          "200": {
+            "description": "ok"
+          },
+          "default": {
+            "description": "ошибка",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          }
+        },
+        "consumes": [
+          "application/x-www-form-urlencoded"
+        ],
+        "parameters": [
+          {
+            "name": "sku",
+            "in": "formData",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "photo",
+            "in": "formData",
+            "type": "string",
+            "required": false
+          }
+        ]
+      }
+    }
+  },
+  "host": "shop.example.com",
+  "basePath": "/api",
+  "schemes": [
+    "https",
+    "http"
+  ],
+  "security": [
+    {
+      "userToken": []
+    }
+  ],
+  "securityDefinitions": {
+    "userToken": {
+      "type": "oauth2",
+      "flow": "application",
+      "tokenUrl": "https://shop.example.com/token",
+      "scopes": {}
+    }
+  },
+  "definitions": {
+    "Money": {
+      "type": "object",
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "properties": {
+        "amount": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100000,
+          "example": 990.5
+        },
+        "currency": {
+          "type": "string",
+          "enum": [
+            "RUB",
+            "KZT"
+          ]
+        }
+      }
+    },
+    "Base": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      }
+    },
+    "NewOrder": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/Base"
+        },
+        {
+          "type": "object",
+          "required": [
+            "sku",
+            "qty",
+            "contact",
+            "price",
+            "key"
+          ],
+          "properties": {
+            "sku": {
+              "type": "string",
+              "minLength": 6,
+              "maxLength": 12
+            },
+            "qty": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "contact": {
+              "type": "string",
+              "format": "email"
+            },
+            "price": {
+              "$ref": "#/definitions/Money"
+            },
+            "key": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "note": {
+              "type": "string"
+            },
+            "coupon": {
+              "type": "string",
+              "x-nullable": true,
+              "example": "NY-10"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "gift": {
+              "$ref": "#/definitions/Node"
+            }
+          }
+        }
+      ]
+    },
+    "Node": {
+      "type": "object",
+      "required": [
+        "children"
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Node"
+          }
+        }
+      }
+    },
+    "Login": {
+      "type": "object",
+      "required": [
+        "login",
+        "password"
+      ],
+      "properties": {
+        "login": {
+          "type": "string",
+          "pattern": "^[a-z]+$"
+        },
+        "password": {
+          "type": "string",
+          "format": "password"
+        }
+      }
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

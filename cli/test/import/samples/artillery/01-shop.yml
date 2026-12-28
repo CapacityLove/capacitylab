@@ -1,0 +1,69 @@
+# Магазин: разогрев, полка, данные из CSV, проверки expect, пороги ensure
+config:
+  target: https://shop.example.com
+  http:
+    timeout: 10
+    defaults:
+      headers:
+        x-client: artillery
+  phases:
+    - { name: warm up, duration: 60, arrivalRate: 5, rampTo: 50 }
+    - { name: steady, duration: 5m, arrivalRate: 50, maxVusers: 400 }
+  environments:
+    staging:
+      target: https://staging.example.com
+      phases:
+        - { duration: 30, arrivalRate: 2 }
+    production:
+      target: https://shop.example.com
+      variables: { region: eu }
+  variables:
+    city: [Moscow, Kazan]
+    currency: RUB
+  payload:
+    path: ./data/users.csv
+    fields: [userName, age]
+    order: sequence
+    skipHeader: true
+  plugins:
+    expect: {}
+    ensure:
+      thresholds:
+        - http.response_time.p95: 200
+      maxErrorRate: 1
+before:
+  flow:
+    - post:
+        url: /api/login
+        json: { email: admin@example.com, password: "{{ $processEnvironment.ADMIN_PASSWORD }}" }
+        capture: { json: $.token, as: adminToken }
+scenarios:
+  - name: Browse and buy
+    weight: 3
+    flow:
+      - get:
+          url: /api/products?page=1
+          qs: { sort: price }
+          capture:
+            - { json: "$.items[0].id", as: productId }
+          expect:
+            - statusCode: 200
+            - contentType: json
+            - hasProperty: items
+      - think: 1
+      - get: { url: "/api/products/{{ productId }}", name: product }
+      - post:
+          url: /api/orders
+          headers: { Authorization: "Bearer {{ adminToken }}" }
+          json: { product: "{{ productId }}", buyer: "{{ userName }}", age: "{{ age }}", city: "{{ city }}", ref: "{{ $uuid }}", currency: "{{ currency }}" }
+          expect: { statusCode: [200, 201] }
+      - loop:
+          - get: { url: "/api/products/{{ $loopCount }}" }
+        count: 2
+  - name: Cart
+    flow:
+      - post:
+          url: /cart
+          form: { login: "{{ userName }}", qty: "{{ $randomNumber(1, 5) }}" }
+      - log: "cart done"
+      - think: 0.5s

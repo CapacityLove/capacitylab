@@ -1,0 +1,136 @@
+{
+	"info": {
+		"_postman_id": "5b1c0de0-0000-4000-8000-000000000010",
+		"name": "Тела",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "XML",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "https://shop.example.com/cart",
+					"path": [
+						"cart"
+					],
+					"protocol": "https",
+					"host": [
+						"shop",
+						"example",
+						"com"
+					]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "<order id=\"{{num}}\"><price>$5.00</price></order>",
+					"options": {
+						"raw": {
+							"language": "xml"
+						}
+					}
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Текст",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "https://shop.example.com/cart",
+					"path": [
+						"cart"
+					],
+					"protocol": "https",
+					"host": [
+						"shop",
+						"example",
+						"com"
+					]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "a$b {$x}",
+					"options": {
+						"raw": {
+							"language": "text"
+						}
+					}
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Свой тип",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/vnd.shop+json"
+					}
+				],
+				"url": {
+					"raw": "https://shop.example.com/cart",
+					"path": [
+						"cart"
+					],
+					"protocol": "https",
+					"host": [
+						"shop",
+						"example",
+						"com"
+					]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"big\":12345678901,\"f\":1.5,\"n\":{{num}},\"s\":\"{{num}}\",\"none\":null}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Не JSON",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "https://shop.example.com/cart",
+					"path": [
+						"cart"
+					],
+					"protocol": "https",
+					"host": [
+						"shop",
+						"example",
+						"com"
+					]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"a\": 1,}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				}
+			},
+			"response": []
+		}
+	],
+	"variable": [
+		{
+			"key": "num",
+			"value": "5"
+		}
+	]
+}

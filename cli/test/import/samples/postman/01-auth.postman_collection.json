@@ -1,0 +1,209 @@
+{
+	"info": {
+		"_postman_id": "5b1c0de0-0000-4000-8000-000000000001",
+		"name": "Авторизация",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Каталог",
+			"item": [
+				{
+					"name": "Все товары",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "https://shop.example.com/api/products",
+							"path": [
+								"api",
+								"products"
+							],
+							"protocol": "https",
+							"host": [
+								"shop",
+								"example",
+								"com"
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"ok\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "С ключом",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "https://shop.example.com/api/products/1",
+							"path": [
+								"api",
+								"products",
+								"1"
+							],
+							"protocol": "https",
+							"host": [
+								"shop",
+								"example",
+								"com"
+							]
+						},
+						"auth": {
+							"type": "apikey",
+							"apikey": [
+								{
+									"key": "key",
+									"value": "X-Shop-Key",
+									"type": "string"
+								},
+								{
+									"key": "value",
+									"value": "Kx9-shop-key-0042",
+									"type": "string"
+								},
+								{
+									"key": "in",
+									"value": "header",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			],
+			"auth": {
+				"type": "noauth"
+			}
+		},
+		{
+			"name": "Заказы",
+			"item": [
+				{
+					"name": "Список",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "https://shop.example.com/api/orders",
+							"path": [
+								"api",
+								"orders"
+							],
+							"protocol": "https",
+							"host": [
+								"shop",
+								"example",
+								"com"
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"ok\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "От кассы",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "https://shop.example.com/api/orders/7",
+							"path": [
+								"api",
+								"orders",
+								"7"
+							],
+							"protocol": "https",
+							"host": [
+								"shop",
+								"example",
+								"com"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "kassa",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "Kassa-Pw-55",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Без входа",
+					"item": [
+						{
+							"name": "Открытый",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "https://shop.example.com/api/products/3",
+									"path": [
+										"api",
+										"products",
+										"3"
+									],
+									"protocol": "https",
+									"host": [
+										"shop",
+										"example",
+										"com"
+									]
+								}
+							},
+							"response": []
+						}
+					],
+					"auth": {
+						"type": "noauth"
+					}
+				}
+			]
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{apiToken}}",
+				"type": "string"
+			}
+		]
+	}
+}

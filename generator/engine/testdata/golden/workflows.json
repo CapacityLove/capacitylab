@@ -1,0 +1,6575 @@
+{
+ "about": "Одна итерация workflow плана load-plan/1 (run: workflow смеси, setup или teardown) против заготовленных ответов цели, по порядку запросов. iteration — номер итерации во всём прогоне (вход iteration), iterationInInstance — на этом генераторе (row sequential). Часы стоят на 1800000000000 ms и не идут, паузы занимают 0 ms: поэтому timeout структурных шагов равен всему бюджету, а у простых шагов timeout не задан (движок тогда ждёт 60 s). expect — что делает движок (go test -update): запросы (без traceparent, cookie отдельно от заголовков), учёт каждого запроса (failed с классом reason или refused; запросы setup и teardown в метрики нагрузки не идут), исход итерации, выходы setup и teardown. Секреты — по переменной окружения из inputSecretEnvironment. Вне корпуса: multipart (граница случайна) и случайные входы.",
+ "cases": [
+  {
+   "name": "chain-token-and-row",
+   "about": "Секрет в теле входа, строка данных по порядку, токен из ответа в заголовке, id из ответа в пути с кодированием, литерал в запросе.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:7dd943f10e59d31e2b921332b89be621b6e33c04f9b71b86fe852aca11998c8c",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "login",
+      "name": "login",
+      "method": "POST",
+      "path": "/api/login",
+      "headers": {
+       "content-type": "application/json"
+      },
+      "body": {
+       "kind": "json",
+       "value": {
+        "email": "",
+        "password": "",
+        "remember": true
+       }
+      },
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "open",
+      "name": "open",
+      "method": "GET",
+      "path": "/api/orders/{id}?view=full+name",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "data": {
+     "users": [
+      {
+       "email": "a@example.com"
+      },
+      {
+       "email": "b@example.com"
+      }
+     ]
+    },
+    "inputSecretEnvironment": {
+     "SHOP_PASSWORD": "CAPACITYLAB_SECRET_0"
+    },
+    "requiredSecretEnv": [
+     "CAPACITYLAB_SECRET_0"
+    ],
+    "secrets": [
+     {
+      "operationId": "login",
+      "name": "SHOP_PASSWORD",
+      "env": "CAPACITYLAB_SECRET_0",
+      "placement": {
+       "kind": "json_body",
+       "pointer": "/password"
+      }
+     }
+    ],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "order",
+      "deploymentId": "target",
+      "operationId": "login",
+      "program": {
+       "id": "order",
+       "name": "Log in and open an order",
+       "inputs": {
+        "user": {
+         "kind": "row",
+         "data": "users",
+         "order": "sequential"
+        },
+        "password": {
+         "kind": "secret",
+         "name": "SHOP_PASSWORD"
+        }
+       },
+       "steps": [
+        {
+         "stepId": "login",
+         "operationId": "login",
+         "parameters": [],
+         "replacements": [
+          {
+           "target": "/email",
+           "value": "$inputs.user#/email"
+          }
+         ],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {
+          "token": "$response.body#/token",
+          "order": "$response.body#/orders/1"
+         }
+        },
+        {
+         "stepId": "open",
+         "operationId": "open",
+         "parameters": [
+          {
+           "in": "path",
+           "name": "id",
+           "value": "$steps.login.outputs.order#/id"
+          },
+          {
+           "in": "header",
+           "name": "Authorization",
+           "value": "Bearer {$steps.login.outputs.token}"
+          }
+         ],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "order",
+   "iteration": 1,
+   "iterationInInstance": 1,
+   "loadRunId": "corpus-run",
+   "secrets": {
+    "CAPACITYLAB_SECRET_0": "pa55-word"
+   },
+   "responses": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json"
+     },
+     "body": "{\"token\":\"t-123\",\"orders\":[{\"id\":7},{\"id\":\"A 9ü\"}]}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json"
+     },
+     "body": "{\"id\":\"A 9ü\"}"
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://shop.example.com/api/login",
+      "headers": {
+       "content-type": "application/json",
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=login,capacitylab.stage_id=smoke"
+      },
+      "body": "{\"email\":\"b@example.com\",\"password\":\"pa55-word\",\"remember\":true}"
+     },
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/orders/A%209%C3%BC?view=full+name",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "Authorization": "Bearer t-123",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=open,capacitylab.stage_id=smoke"
+      },
+      "body": null
+     }
+    ],
+    "records": [
+     {
+      "operation": "login"
+     },
+     {
+      "operation": "open"
+     }
+    ],
+    "outcome": {
+     "outcome": "completed",
+     "breakingStep": ""
+    }
+   }
+  },
+  {
+   "name": "path-value-with-slash-fails",
+   "about": "Значение пути со слешем из ответа отклоняется до запроса: шаг провален без запроса.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:fc79015bbbb74a212127ffe1ee62b6634e4665ebb3d3b920ff5793afeeae24d6",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "list",
+      "name": "list",
+      "method": "GET",
+      "path": "/api/orders",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "order",
+      "name": "order",
+      "method": "GET",
+      "path": "/api/orders/{id}",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "open",
+      "deploymentId": "target",
+      "operationId": "list",
+      "program": {
+       "id": "open",
+       "name": "List and open",
+       "inputs": {},
+       "steps": [
+        {
+         "stepId": "list",
+         "operationId": "list",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {
+          "id": "$response.body#/0/id"
+         }
+        },
+        {
+         "stepId": "order",
+         "operationId": "order",
+         "parameters": [
+          {
+           "in": "path",
+           "name": "id",
+           "value": "$steps.list.outputs.id"
+          }
+         ],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "open",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json"
+     },
+     "body": "[{\"id\":\"A/9\"}]"
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/orders",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=list,capacitylab.stage_id=smoke"
+      },
+      "body": null
+     }
+    ],
+    "records": [
+     {
+      "operation": "list"
+     }
+    ],
+    "outcome": {
+     "outcome": "failed",
+     "breakingStep": "order"
+    }
+   }
+  },
+  {
+   "name": "failed-status-skips-rest",
+   "about": "Неожиданный статус проваливает шаг (класс — сам статус 503), остальные шаги не идут.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:954ab91af5c2e355cef20f40c2b281f0aa185706c1d8ec041e3f4efa427fac09",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "cart",
+      "name": "cart",
+      "method": "GET",
+      "path": "/api/cart",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "pay",
+      "name": "pay",
+      "method": "POST",
+      "path": "/api/pay",
+      "headers": {},
+      "expectedStatuses": [
+       201
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "cart",
+      "deploymentId": "target",
+      "operationId": "cart",
+      "program": {
+       "id": "cart",
+       "name": "Open the cart and pay",
+       "inputs": {},
+       "steps": [
+        {
+         "stepId": "cart",
+         "operationId": "cart",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        },
+        {
+         "stepId": "pay",
+         "operationId": "pay",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 201
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "cart",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 503,
+     "body": "busy"
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/cart",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=cart,capacitylab.stage_id=smoke"
+      },
+      "body": null
+     }
+    ],
+    "records": [
+     {
+      "operation": "cart",
+      "failed": true,
+      "reason": "503"
+     }
+    ],
+    "outcome": {
+     "outcome": "failed",
+     "breakingStep": "cart"
+    }
+   }
+  },
+  {
+   "name": "status-alternatives-and-criteria",
+   "about": "Статус из двух, критерии по телу и заголовку: строки без учёта регистра, числовые строки как числа, != null.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:0ba666dd98e2a62256b8ce1514b106b658d02c74b0ec08f88808c1bf482ef21f",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "search",
+      "name": "search",
+      "method": "GET",
+      "path": "/api/search",
+      "headers": {},
+      "expectedStatuses": [
+       200,
+       206
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "search",
+      "deploymentId": "target",
+      "operationId": "search",
+      "program": {
+       "id": "search",
+       "name": "Search",
+       "inputs": {},
+       "steps": [
+        {
+         "stepId": "search",
+         "operationId": "search",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": ">=",
+           "right": 200
+          },
+          {
+           "left": "$statusCode",
+           "op": "<=",
+           "right": 206
+          },
+          {
+           "left": "$response.body#/state",
+           "op": "==",
+           "right": "OK"
+          },
+          {
+           "left": "$response.body#/count",
+           "op": ">=",
+           "right": 2
+          },
+          {
+           "left": "$response.body#/next",
+           "op": "exists"
+          },
+          {
+           "left": "$response.body#/error",
+           "op": "not_exists"
+          },
+          {
+           "left": "$response.header.X-Cache",
+           "op": "==",
+           "right": "miss"
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "search",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 206,
+     "headers": {
+      "Content-Type": "application/json",
+      "x-cache": "MISS"
+     },
+     "body": "{\"state\":\"ok\",\"count\":\"3\",\"next\":0}"
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/search",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=search,capacitylab.stage_id=smoke"
+      },
+      "body": null
+     }
+    ],
+    "records": [
+     {
+      "operation": "search"
+     }
+    ],
+    "outcome": {
+     "outcome": "completed",
+     "breakingStep": ""
+    }
+   }
+  },
+  {
+   "name": "criterion-number-fails",
+   "about": "Сравнение > с нечисловой строкой не выполняется: шаг провален с классом check.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:293a88ce725539f920dc2b3e1152c1e0c05f15cbd2c329ba9b99b14ad39c6b1b",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "stock",
+      "name": "stock",
+      "method": "GET",
+      "path": "/api/stock",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "stock",
+      "deploymentId": "target",
+      "operationId": "stock",
+      "program": {
+       "id": "stock",
+       "name": "Stock",
+       "inputs": {},
+       "steps": [
+        {
+         "stepId": "stock",
+         "operationId": "stock",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          },
+          {
+           "left": "$response.body#/left",
+           "op": ">",
+           "right": 0
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "stock",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json"
+     },
+     "body": "{\"left\":\"many\"}"
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/stock",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=stock,capacitylab.stage_id=smoke"
+      },
+      "body": null
+     }
+    ],
+    "records": [
+     {
+      "operation": "stock",
+      "failed": true,
+      "reason": "check"
+     }
+    ],
+    "outcome": {
+     "outcome": "failed",
+     "breakingStep": "stock"
+    }
+   }
+  },
+  {
+   "name": "null-is-absent",
+   "about": "Значение null считается отсутствием: критерий != null на null проваливает шаг.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:738abf6a51b3924ac3fe7d95e9de4d521f87d7b75dd8d058dc85e419fe4536cc",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "feed",
+      "name": "feed",
+      "method": "GET",
+      "path": "/api/feed",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "feed",
+      "deploymentId": "target",
+      "operationId": "feed",
+      "program": {
+       "id": "feed",
+       "name": "Feed",
+       "inputs": {},
+       "steps": [
+        {
+         "stepId": "feed",
+         "operationId": "feed",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          },
+          {
+           "left": "$response.body#/items",
+           "op": "not_exists"
+          },
+          {
+           "left": "$response.body#/cursor",
+           "op": "exists"
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "feed",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json"
+     },
+     "body": "{\"cursor\":null}"
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/feed",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=feed,capacitylab.stage_id=smoke"
+      },
+      "body": null
+     }
+    ],
+    "records": [
+     {
+      "operation": "feed",
+      "failed": true,
+      "reason": "check"
+     }
+    ],
+    "outcome": {
+     "outcome": "failed",
+     "breakingStep": "feed"
+    }
+   }
+  },
+  {
+   "name": "missing-output-fails",
+   "about": "Выход по несуществующему указателю проваливает шаг, хотя статус ожидаемый.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:967bccb17adff1d24c9597fa62aeba297676474f5171c04e6a3236433a676107",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "list",
+      "name": "list",
+      "method": "GET",
+      "path": "/api/items",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "item",
+      "name": "item",
+      "method": "GET",
+      "path": "/api/items/{id}",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "list",
+      "deploymentId": "target",
+      "operationId": "list",
+      "program": {
+       "id": "list",
+       "name": "List and open",
+       "inputs": {},
+       "steps": [
+        {
+         "stepId": "list",
+         "operationId": "list",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {
+          "first": "$response.body#/items/0/id"
+         }
+        },
+        {
+         "stepId": "item",
+         "operationId": "item",
+         "parameters": [
+          {
+           "in": "path",
+           "name": "id",
+           "value": "$steps.list.outputs.first"
+          }
+         ],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "list",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json"
+     },
+     "body": "{\"items\":[]}"
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/items",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=list,capacitylab.stage_id=smoke"
+      },
+      "body": null
+     }
+    ],
+    "records": [
+     {
+      "operation": "list",
+      "failed": true,
+      "reason": "check"
+     }
+    ],
+    "outcome": {
+     "outcome": "failed",
+     "breakingStep": "list"
+    }
+   }
+  },
+  {
+   "name": "non-json-body-output",
+   "about": "Выход из тела, которое не JSON, проваливает шаг.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:637ed332fe466ea7778002fa998ed20962fb323c298bc9323c539566a08f0694",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "list",
+      "name": "list",
+      "method": "GET",
+      "path": "/api/items",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "list",
+      "deploymentId": "target",
+      "operationId": "list",
+      "program": {
+       "id": "list",
+       "name": "List",
+       "inputs": {},
+       "steps": [
+        {
+         "stepId": "list",
+         "operationId": "list",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {
+          "all": "$response.body"
+         }
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "list",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "text/html"
+     },
+     "body": "<html>oops</html>"
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/items",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=list,capacitylab.stage_id=smoke"
+      },
+      "body": null
+     }
+    ],
+    "records": [
+     {
+      "operation": "list",
+      "failed": true,
+      "reason": "check"
+     }
+    ],
+    "outcome": {
+     "outcome": "failed",
+     "breakingStep": "list"
+    }
+   }
+  },
+  {
+   "name": "business-refusal",
+   "about": "Объявленный отказ (409 с совпавшим телом) — не ошибка: исход refused, дальше не идёт.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:8238844c66f0d2f72722593b09a4e8a0dda2f9e557811e26cf67d495bcc8f421",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "reserve",
+      "name": "reserve",
+      "method": "POST",
+      "path": "/api/reserve",
+      "headers": {
+       "content-type": "application/json"
+      },
+      "body": {
+       "kind": "json",
+       "value": {
+        "sku": "A1"
+       }
+      },
+      "expectedStatuses": [
+       201
+      ],
+      "responseChecks": [],
+      "businessRefusals": [
+       {
+        "id": "sold_out",
+        "statuses": [
+         409
+        ],
+        "match": {
+         "kind": "json_pointer_equals",
+         "pointer": "/code",
+         "expected": "sold_out"
+        }
+       }
+      ]
+     },
+     {
+      "id": "pay",
+      "name": "pay",
+      "method": "POST",
+      "path": "/api/pay",
+      "headers": {},
+      "expectedStatuses": [
+       201
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "buy",
+      "deploymentId": "target",
+      "operationId": "reserve",
+      "program": {
+       "id": "buy",
+       "name": "Reserve and pay",
+       "inputs": {},
+       "steps": [
+        {
+         "stepId": "reserve",
+         "operationId": "reserve",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 201
+          }
+         ],
+         "outputs": {}
+        },
+        {
+         "stepId": "pay",
+         "operationId": "pay",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 201
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "buy",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 409,
+     "headers": {
+      "Content-Type": "application/json"
+     },
+     "body": "{\"code\":\"sold_out\"}"
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://shop.example.com/api/reserve",
+      "headers": {
+       "content-type": "application/json",
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=reserve,capacitylab.stage_id=smoke"
+      },
+      "body": "{\"sku\":\"A1\"}"
+     }
+    ],
+    "records": [
+     {
+      "operation": "reserve",
+      "refused": true
+     }
+    ],
+    "outcome": {
+     "outcome": "refused",
+     "breakingStep": "reserve"
+    }
+   }
+  },
+  {
+   "name": "refusal-status-without-match",
+   "about": "Статус отказа, но тело не совпало: это проваленная проверка (класс 409), не отказ.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:e0cbcd8a7798cef4e216f5aff339e5c763589331af4e1ea6c9d655e6fd3f2326",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "reserve",
+      "name": "reserve",
+      "method": "POST",
+      "path": "/api/reserve",
+      "headers": {
+       "content-type": "application/json"
+      },
+      "body": {
+       "kind": "json",
+       "value": {
+        "sku": "A1"
+       }
+      },
+      "expectedStatuses": [
+       201
+      ],
+      "responseChecks": [],
+      "businessRefusals": [
+       {
+        "id": "sold_out",
+        "statuses": [
+         409
+        ],
+        "match": {
+         "kind": "json_pointer_equals",
+         "pointer": "/code",
+         "expected": "sold_out"
+        }
+       }
+      ]
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "buy",
+      "deploymentId": "target",
+      "operationId": "reserve",
+      "program": {
+       "id": "buy",
+       "name": "Reserve",
+       "inputs": {},
+       "steps": [
+        {
+         "stepId": "reserve",
+         "operationId": "reserve",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 201
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "buy",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 409,
+     "headers": {
+      "Content-Type": "application/json"
+     },
+     "body": "{\"code\":\"conflict\"}"
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://shop.example.com/api/reserve",
+      "headers": {
+       "content-type": "application/json",
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=reserve,capacitylab.stage_id=smoke"
+      },
+      "body": "{\"sku\":\"A1\"}"
+     }
+    ],
+    "records": [
+     {
+      "operation": "reserve",
+      "failed": true,
+      "reason": "409"
+     }
+    ],
+    "outcome": {
+     "outcome": "failed",
+     "breakingStep": "reserve"
+    }
+   }
+  },
+  {
+   "name": "response-checks",
+   "about": "Проверки ответа: body_bytes_equals не держится (байты UTF-8, не символы) — шаг провален с классом check.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:ff6c12c6b40f716675889b6e107e82e9125507ce521b22236eed7f3c85561d36",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "page",
+      "name": "page",
+      "method": "GET",
+      "path": "/",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [
+       {
+        "kind": "text_contains",
+        "expected": "Welcome"
+       },
+       {
+        "kind": "body_bytes_equals",
+        "expected": 3
+       }
+      ],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "page",
+      "deploymentId": "target",
+      "operationId": "page",
+      "program": {
+       "id": "page",
+       "name": "Page",
+       "inputs": {},
+       "steps": [
+        {
+         "stepId": "page",
+         "operationId": "page",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "page",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "text/html"
+     },
+     "body": "<h1>Welcome, Ünal</h1>"
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=page,capacitylab.stage_id=smoke"
+      },
+      "body": null
+     }
+    ],
+    "records": [
+     {
+      "operation": "page",
+      "failed": true,
+      "reason": "check"
+     }
+    ],
+    "outcome": {
+     "outcome": "failed",
+     "breakingStep": "page"
+    }
+   }
+  },
+  {
+   "name": "response-checks-hold",
+   "about": "Проверки ответа держатся (text_contains и body_bytes_equals в байтах UTF-8): итерация завершена.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:4ef9c1bcf294a75f95bb062f8ed4c97f2ca798e74abb86f096b28e8b2e7eb5e9",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "page",
+      "name": "page",
+      "method": "GET",
+      "path": "/",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [
+       {
+        "kind": "text_contains",
+        "expected": "Welcome"
+       },
+       {
+        "kind": "body_bytes_equals",
+        "expected": 23
+       }
+      ],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "page",
+      "deploymentId": "target",
+      "operationId": "page",
+      "program": {
+       "id": "page",
+       "name": "Page",
+       "inputs": {},
+       "steps": [
+        {
+         "stepId": "page",
+         "operationId": "page",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "page",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "text/html"
+     },
+     "body": "<h1>Welcome, Ünal</h1>"
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=page,capacitylab.stage_id=smoke"
+      },
+      "body": null
+     }
+    ],
+    "records": [
+     {
+      "operation": "page"
+     }
+    ],
+    "outcome": {
+     "outcome": "completed",
+     "breakingStep": ""
+    }
+   }
+  },
+  {
+   "name": "no-response",
+   "about": "Ответ без статуса с error_code 1000 (обрыв соединения) — класс no_response.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:4166590058b8df2db6e4b95aae7e4d0bb874480387b5b73fd2a1bf96e53692bb",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "slow",
+      "name": "slow",
+      "method": "GET",
+      "path": "/api/slow",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "slow",
+      "deploymentId": "target",
+      "operationId": "slow",
+      "program": {
+       "id": "slow",
+       "name": "Slow",
+       "inputs": {},
+       "steps": [
+        {
+         "stepId": "slow",
+         "operationId": "slow",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "slow",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 0,
+     "error_code": 1000
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/slow",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=slow,capacitylab.stage_id=smoke"
+      },
+      "body": null
+     }
+    ],
+    "records": [
+     {
+      "operation": "slow",
+      "failed": true,
+      "reason": "no_response"
+     }
+    ],
+    "outcome": {
+     "outcome": "failed",
+     "breakingStep": "slow"
+    }
+   }
+  },
+  {
+   "name": "row-sequential-wraps",
+   "about": "row sequential берёт строку по номеру итерации на генераторе по кругу, вход iteration — номер во всём прогоне.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:1f78513f2369604feda0b39517a9d9c1e444b49dc30fcc22fd8c3d10005c802f",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "visit",
+      "name": "visit",
+      "method": "GET",
+      "path": "/api/visit",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "data": {
+     "users": [
+      {
+       "email": "a@example.com"
+      },
+      {
+       "email": "b@example.com"
+      },
+      {
+       "email": "c@example.com"
+      }
+     ]
+    },
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "visit",
+      "deploymentId": "target",
+      "operationId": "visit",
+      "program": {
+       "id": "visit",
+       "name": "Visit",
+       "inputs": {
+        "user": {
+         "kind": "row",
+         "data": "users",
+         "order": "sequential"
+        },
+        "n": {
+         "kind": "iteration"
+        }
+       },
+       "steps": [
+        {
+         "stepId": "visit",
+         "operationId": "visit",
+         "parameters": [
+          {
+           "in": "query",
+           "name": "user",
+           "value": "$inputs.user#/email"
+          },
+          {
+           "in": "query",
+           "name": "n",
+           "value": "$inputs.n"
+          }
+         ],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "visit",
+   "iteration": 10,
+   "iterationInInstance": 4,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 200
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/visit?user=b%40example.com&n=10",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=visit,capacitylab.stage_id=smoke"
+      },
+      "body": null
+     }
+    ],
+    "records": [
+     {
+      "operation": "visit"
+     }
+    ],
+    "outcome": {
+     "outcome": "completed",
+     "breakingStep": ""
+    }
+   }
+  },
+  {
+   "name": "own-user-agent",
+   "about": "Свой User-Agent шага (имя в другом регистре) рядом с User-Agent, который харнесс ставит по умолчанию.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:b7dd3c77614471ccbe487223da941bd279760be9141e914b9b790098d560d34c",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "ua",
+      "name": "ua",
+      "method": "GET",
+      "path": "/api/ua",
+      "headers": {
+       "user-agent": "corpus-agent/1"
+      },
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "ua",
+      "deploymentId": "target",
+      "operationId": "ua",
+      "program": {
+       "id": "ua",
+       "name": "UA",
+       "inputs": {},
+       "steps": [
+        {
+         "stepId": "ua",
+         "operationId": "ua",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "ua",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 200
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/ua",
+      "headers": {
+       "user-agent": "corpus-agent/1",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=ua,capacitylab.stage_id=smoke"
+      },
+      "body": null
+     }
+    ],
+    "records": [
+     {
+      "operation": "ua"
+     }
+    ],
+    "outcome": {
+     "outcome": "completed",
+     "breakingStep": ""
+    }
+   }
+  },
+  {
+   "name": "setup-fails",
+   "about": "Setup с неожиданным статусом: исход failed на шаге, выходов нет.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:bb9d656cfd59658ec8087efc28a99130ed4f451b6c2648a7cc5a19ebe83cf9a8",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "view",
+      "name": "view",
+      "method": "GET",
+      "path": "/products",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "create",
+      "name": "create",
+      "method": "POST",
+      "path": "/test/products",
+      "headers": {},
+      "expectedStatuses": [
+       201
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "setup": {
+     "id": "seed",
+     "deploymentId": "target",
+     "program": {
+      "id": "seed",
+      "name": "Create test products",
+      "inputs": {},
+      "steps": [
+       {
+        "stepId": "create",
+        "operationId": "create",
+        "parameters": [],
+        "replacements": [],
+        "successCriteria": [
+         {
+          "left": "$statusCode",
+          "op": "==",
+          "right": 201
+         }
+        ],
+        "outputs": {
+         "ids": "$response.body#/ids"
+        }
+       }
+      ]
+     }
+    },
+    "workflows": [
+     {
+      "id": "browse",
+      "deploymentId": "target",
+      "operationId": "view",
+      "program": {
+       "id": "browse",
+       "name": "Open a product",
+       "inputs": {},
+       "steps": [
+        {
+         "stepId": "view",
+         "operationId": "view",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "setup",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 500
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://shop.example.com/test/products",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=create,capacitylab.stage_id=setup"
+      },
+      "body": null,
+      "timeout": "15000ms"
+     }
+    ],
+    "records": [
+     {
+      "operation": "create",
+      "failed": true,
+      "reason": "500"
+     }
+    ],
+    "outcome": {
+     "outcome": "failed",
+     "breakingStep": "create"
+    },
+    "outputs": {}
+   }
+  },
+  {
+   "name": "teardown",
+   "about": "Teardown читает выход setup и идёт один раз.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:2e84536b7ce7dc043ae3253bf2f4b71370eb1e36b62e6fa9723c2d4f4a7dad19",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "view",
+      "name": "view",
+      "method": "GET",
+      "path": "/products",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "create",
+      "name": "create",
+      "method": "POST",
+      "path": "/test/products",
+      "headers": {},
+      "expectedStatuses": [
+       201
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "remove",
+      "name": "remove",
+      "method": "DELETE",
+      "path": "/test/cleanup",
+      "headers": {},
+      "expectedStatuses": [
+       204
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "setup": {
+     "id": "seed",
+     "deploymentId": "target",
+     "program": {
+      "id": "seed",
+      "name": "Create test products",
+      "inputs": {},
+      "steps": [
+       {
+        "stepId": "create",
+        "operationId": "create",
+        "parameters": [],
+        "replacements": [],
+        "successCriteria": [
+         {
+          "left": "$statusCode",
+          "op": "==",
+          "right": 201
+         }
+        ],
+        "outputs": {
+         "ids": "$response.body#/ids"
+        }
+       }
+      ]
+     }
+    },
+    "teardown": {
+     "id": "cleanup",
+     "deploymentId": "target",
+     "program": {
+      "id": "cleanup",
+      "name": "Delete test products",
+      "inputs": {
+       "ids": {
+        "kind": "setup",
+        "from": "$steps.create.outputs.ids"
+       }
+      },
+      "steps": [
+       {
+        "stepId": "remove",
+        "operationId": "remove",
+        "parameters": [
+         {
+          "in": "query",
+          "name": "first",
+          "value": "$inputs.ids#/0"
+         }
+        ],
+        "replacements": [],
+        "successCriteria": [
+         {
+          "left": "$statusCode",
+          "op": "==",
+          "right": 204
+         }
+        ],
+        "outputs": {}
+       }
+      ]
+     }
+    },
+    "workflows": [
+     {
+      "id": "browse",
+      "deploymentId": "target",
+      "operationId": "view",
+      "program": {
+       "id": "browse",
+       "name": "Open a product",
+       "inputs": {},
+       "steps": [
+        {
+         "stepId": "view",
+         "operationId": "view",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "teardown",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "setupOutputs": {
+    "create": {
+     "ids": [
+      "p1",
+      "p2"
+     ]
+    }
+   },
+   "responses": [
+    {
+     "status": 204
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "DELETE",
+      "url": "https://shop.example.com/test/cleanup?first=p1",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=remove,capacitylab.stage_id=teardown"
+      },
+      "body": null,
+      "timeout": "15000ms"
+     }
+    ],
+    "records": [
+     {
+      "operation": "remove"
+     }
+    ],
+    "outcome": {
+     "outcome": "completed",
+     "breakingStep": ""
+    },
+    "outputs": {}
+   }
+  },
+  {
+   "name": "structured-refusal",
+   "about": "Объявленный отказ в структурном workflow завершает итерацию с исходом refused: onFailure (retry) не запускается, запрос один.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:c078afde1af44d9ce09cc3234886bc993aa21f99917ad2e76215d805f4a1b29e",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "reserve",
+      "name": "reserve",
+      "method": "POST",
+      "path": "/api/reserve",
+      "headers": {
+       "content-type": "application/json"
+      },
+      "body": {
+       "kind": "json",
+       "value": {
+        "sku": "A1"
+       }
+      },
+      "expectedStatuses": [
+       201
+      ],
+      "responseChecks": [],
+      "businessRefusals": [
+       {
+        "id": "sold_out",
+        "statuses": [
+         409
+        ]
+       }
+      ]
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "buy",
+      "deploymentId": "target",
+      "operationId": "reserve",
+      "program": {
+       "id": "buy",
+       "name": "Reserve with retries",
+       "inputs": {},
+       "program": {
+        "entry": "buy",
+        "workflows": {
+         "buy": {
+          "inputs": {},
+          "inputSchema": {
+           "type": "object",
+           "properties": {}
+          },
+          "steps": [
+           {
+            "kind": "request",
+            "request": {
+             "stepId": "reserve",
+             "operationId": "reserve",
+             "parameters": [],
+             "replacements": [],
+             "successCriteria": [
+              {
+               "left": "$statusCode",
+               "op": "==",
+               "right": 201
+              }
+             ],
+             "outputs": {}
+            },
+            "successCriteria": [],
+            "controls": {
+             "maxVisits": 100,
+             "schedule": {
+              "kind": "dependencies",
+              "steps": []
+             },
+             "repetition": {
+              "kind": "once"
+             },
+             "beforeSeconds": 0,
+             "afterSeconds": 0,
+             "onSuccess": [],
+             "onFailure": [
+              {
+               "kind": "retry",
+               "name": "again",
+               "target": {
+                "kind": "self"
+               },
+               "retryLimit": 2,
+               "retryAfterSeconds": 0,
+               "criteria": []
+              }
+             ]
+            }
+           }
+          ],
+          "outputs": {}
+         }
+        },
+        "limits": {
+         "maxRequests": 10000,
+         "maxTransitions": 10000,
+         "maxDepth": 16,
+         "maxConcurrency": 8,
+         "maxDurationSeconds": 300,
+         "maxValueBytes": 65536,
+         "maxDataBytes": 1048576
+        }
+       },
+       "steps": [
+        {
+         "stepId": "buy_reserve_eca901f83ebd997f3e47365d881a602015691dc357a7c5d4fe0eaa57094a7347",
+         "operationId": "reserve",
+         "maxExecutions": 3,
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 201
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "buy",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 409
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://shop.example.com/api/reserve",
+      "headers": {
+       "content-type": "application/json",
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=reserve,capacitylab.stage_id=smoke"
+      },
+      "body": "{\"sku\":\"A1\"}",
+      "timeout": "300000ms"
+     }
+    ],
+    "records": [
+     {
+      "operation": "reserve",
+      "refused": true
+     }
+    ],
+    "outcome": {
+     "outcome": "refused",
+     "breakingStep": "buy_reserve_eca901f83ebd997f3e47365d881a602015691dc357a7c5d4fe0eaa57094a7347"
+    }
+   }
+  },
+  {
+   "name": "structured-refusal-in-call",
+   "about": "Отказ в вызванном workflow завершает итерацию: ни onFailure шага-вызова, ни failureActions вызывающего не запускаются, запрос один.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:9d02e0d1aa2992a4e84f73cdaeb74be8ebcffc27be9d63831ccdf243622636e9",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "pay",
+      "name": "pay",
+      "method": "POST",
+      "path": "/api/pay",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "reserve",
+      "name": "reserve",
+      "method": "POST",
+      "path": "/api/reserve",
+      "headers": {},
+      "expectedStatuses": [
+       201
+      ],
+      "responseChecks": [],
+      "businessRefusals": [
+       {
+        "id": "sold_out",
+        "statuses": [
+         409
+        ]
+       }
+      ]
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "buy",
+      "deploymentId": "target",
+      "operationId": "pay",
+      "program": {
+       "id": "buy",
+       "name": "Buy through a call",
+       "inputs": {},
+       "program": {
+        "entry": "buy",
+        "workflows": {
+         "buy": {
+          "inputs": {},
+          "inputSchema": {
+           "type": "object",
+           "properties": {}
+          },
+          "steps": [
+           {
+            "kind": "call",
+            "stepId": "hold",
+            "workflowId": "hold",
+            "arguments": {},
+            "outputs": {},
+            "successCriteria": [],
+            "controls": {
+             "maxVisits": 100,
+             "schedule": {
+              "kind": "dependencies",
+              "steps": []
+             },
+             "repetition": {
+              "kind": "once"
+             },
+             "beforeSeconds": 0,
+             "afterSeconds": 0,
+             "onSuccess": [],
+             "onFailure": [
+              {
+               "kind": "retry",
+               "name": "whole",
+               "target": {
+                "kind": "self"
+               },
+               "retryLimit": 2,
+               "retryAfterSeconds": 0,
+               "criteria": []
+              },
+              {
+               "kind": "retry",
+               "name": "again",
+               "target": {
+                "kind": "self"
+               },
+               "retryLimit": 2,
+               "retryAfterSeconds": 0,
+               "criteria": []
+              }
+             ]
+            }
+           },
+           {
+            "kind": "request",
+            "request": {
+             "stepId": "pay",
+             "operationId": "pay",
+             "parameters": [],
+             "replacements": [],
+             "successCriteria": [
+              {
+               "left": "$statusCode",
+               "op": "==",
+               "right": 200
+              }
+             ],
+             "outputs": {}
+            },
+            "successCriteria": [],
+            "controls": {
+             "maxVisits": 100,
+             "schedule": {
+              "kind": "dependencies",
+              "steps": [
+               "hold"
+              ]
+             },
+             "repetition": {
+              "kind": "once"
+             },
+             "beforeSeconds": 0,
+             "afterSeconds": 0,
+             "onSuccess": [],
+             "onFailure": [
+              {
+               "kind": "retry",
+               "name": "whole",
+               "target": {
+                "kind": "self"
+               },
+               "retryLimit": 2,
+               "retryAfterSeconds": 0,
+               "criteria": []
+              }
+             ]
+            }
+           }
+          ],
+          "outputs": {}
+         },
+         "hold": {
+          "inputs": {},
+          "inputSchema": {
+           "type": "object",
+           "properties": {}
+          },
+          "steps": [
+           {
+            "kind": "request",
+            "request": {
+             "stepId": "reserve",
+             "operationId": "reserve",
+             "parameters": [],
+             "replacements": [],
+             "successCriteria": [
+              {
+               "left": "$statusCode",
+               "op": "==",
+               "right": 201
+              }
+             ],
+             "outputs": {}
+            },
+            "successCriteria": [],
+            "controls": {
+             "maxVisits": 100,
+             "schedule": {
+              "kind": "dependencies",
+              "steps": []
+             },
+             "repetition": {
+              "kind": "once"
+             },
+             "beforeSeconds": 0,
+             "afterSeconds": 0,
+             "onSuccess": [],
+             "onFailure": []
+            }
+           }
+          ],
+          "outputs": {}
+         }
+        },
+        "limits": {
+         "maxRequests": 10000,
+         "maxTransitions": 10000,
+         "maxDepth": 16,
+         "maxConcurrency": 8,
+         "maxDurationSeconds": 300,
+         "maxValueBytes": 65536,
+         "maxDataBytes": 1048576
+        }
+       },
+       "steps": [
+        {
+         "stepId": "buy_pay_30e2ad0b5b1d5eaf76b437be5b09d72555af1c845f256883233f7ecb44d001cc",
+         "operationId": "pay",
+         "maxExecutions": 3,
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        },
+        {
+         "stepId": "hold_reserve_2f651fb160c7cea4ff1ac5a5a4a1c973c5a9b1f41b87b605cc1e6432bb1da96d",
+         "operationId": "reserve",
+         "maxExecutions": 5,
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 201
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "buy",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 409
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://shop.example.com/api/reserve",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=reserve,capacitylab.stage_id=smoke"
+      },
+      "body": null,
+      "timeout": "300000ms"
+     }
+    ],
+    "records": [
+     {
+      "operation": "reserve",
+      "refused": true
+     }
+    ],
+    "outcome": {
+     "outcome": "refused",
+     "breakingStep": "hold_reserve_2f651fb160c7cea4ff1ac5a5a4a1c973c5a9b1f41b87b605cc1e6432bb1da96d"
+    }
+   }
+  },
+  {
+   "name": "csrf-form-login-cookies",
+   "about": "Токен из HTML по XPath, форма urlencoded с секретом, ответ 302 и cookie из Set-Cookie на следующих запросах.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:68851efa8bb549988b168741c6c5484250a47b5815ca6b165fe04ee2cdb2291f",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "loginPage",
+      "name": "loginPage",
+      "method": "GET",
+      "path": "/accounts/login/",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "login",
+      "name": "login",
+      "method": "POST",
+      "path": "/accounts/login/",
+      "headers": {
+       "Referer": "https://shop.example.com/accounts/login/",
+       "content-type": "application/x-www-form-urlencoded"
+      },
+      "body": {
+       "kind": "urlencoded",
+       "value": [
+        {
+         "name": "csrfmiddlewaretoken",
+         "value": ""
+        },
+        {
+         "name": "username",
+         "value": "load test+1@example.com"
+        },
+        {
+         "name": "password",
+         "value": ""
+        }
+       ]
+      },
+      "expectedStatuses": [
+       302
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "me",
+      "name": "me",
+      "method": "GET",
+      "path": "/account/",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "inputSecretEnvironment": {
+     "SHOP_PASSWORD": "CAPACITYLAB_SECRET_0"
+    },
+    "requiredSecretEnv": [
+     "CAPACITYLAB_SECRET_0"
+    ],
+    "secrets": [
+     {
+      "operationId": "login",
+      "name": "SHOP_PASSWORD",
+      "env": "CAPACITYLAB_SECRET_0",
+      "placement": {
+       "kind": "json_body",
+       "pointer": "/2/value"
+      }
+     }
+    ],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "account",
+      "deploymentId": "target",
+      "operationId": "loginPage",
+      "program": {
+       "id": "account",
+       "name": "Log in through the form",
+       "inputs": {
+        "password": {
+         "kind": "secret",
+         "name": "SHOP_PASSWORD"
+        }
+       },
+       "steps": [
+        {
+         "stepId": "loginPage",
+         "operationId": "loginPage",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {
+          "csrf": {
+           "context": "$response.body",
+           "selector": "//input[@name='csrfmiddlewaretoken']/@value",
+           "type": "xpath"
+          }
+         }
+        },
+        {
+         "stepId": "login",
+         "operationId": "login",
+         "parameters": [],
+         "replacements": [
+          {
+           "target": "/0/value",
+           "value": "$steps.loginPage.outputs.csrf"
+          }
+         ],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 302
+          }
+         ],
+         "outputs": {}
+        },
+        {
+         "stepId": "me",
+         "operationId": "me",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "account",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "secrets": {
+    "CAPACITYLAB_SECRET_0": "s3cret & more"
+   },
+   "responses": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "text/html",
+      "Set-Cookie": "csrftoken=c1; Path=/"
+     },
+     "body": "<html><!-- <input name=\"csrfmiddlewaretoken\" value=\"comment\"> --><form><input type=\"hidden\" name=\"csrfmiddlewaretoken\" value=\"tok&amp;en-1\"></form></html>"
+    },
+    {
+     "status": 302,
+     "headers": {
+      "Location": "/account/",
+      "Set-Cookie": "sessionid=s9; Path=/; HttpOnly"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "text/html"
+     },
+     "body": "<p>hi</p>"
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/accounts/login/",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=loginPage,capacitylab.stage_id=smoke"
+      },
+      "body": null
+     },
+     {
+      "method": "POST",
+      "url": "https://shop.example.com/accounts/login/",
+      "headers": {
+       "Referer": "https://shop.example.com/accounts/login/",
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "Content-Type": "application/x-www-form-urlencoded",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=login,capacitylab.stage_id=smoke"
+      },
+      "cookies": {
+       "csrftoken": "c1"
+      },
+      "body": "csrfmiddlewaretoken=tok%26en-1&username=load+test%2B1%40example.com&password=s3cret+%26+more"
+     },
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/account/",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=me,capacitylab.stage_id=smoke"
+      },
+      "cookies": {
+       "csrftoken": "c1",
+       "sessionid": "s9"
+      },
+      "body": null
+     }
+    ],
+    "records": [
+     {
+      "operation": "loginPage"
+     },
+     {
+      "operation": "login"
+     },
+     {
+      "operation": "me"
+     }
+    ],
+    "outcome": {
+     "outcome": "completed",
+     "breakingStep": ""
+    }
+   }
+  },
+  {
+   "name": "request-and-response-expressions",
+   "about": "Выходы из того, что шаг отправил ($request.*, $url, $method), и из ответа ($statusCode, заголовок).",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:15d7f78f30cd862250ac1eb2665f39cba840e816e15b66d02657f72edf1773a1",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "create",
+      "name": "create",
+      "method": "POST",
+      "path": "/api/things?q=a+b%26c",
+      "headers": {
+       "X-Tenant": "acme",
+       "content-type": "application/json"
+      },
+      "body": {
+       "kind": "json",
+       "value": {
+        "name": "lamp",
+        "tags": [
+         "x"
+        ]
+       }
+      },
+      "expectedStatuses": [
+       201
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "follow",
+      "name": "follow",
+      "method": "PUT",
+      "path": "/api/things/{name}",
+      "headers": {
+       "content-type": "application/json"
+      },
+      "body": {
+       "kind": "json",
+       "value": {
+        "query": "",
+        "tenant": "",
+        "url": ""
+       }
+      },
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "create",
+      "deploymentId": "target",
+      "operationId": "create",
+      "program": {
+       "id": "create",
+       "name": "Create and follow",
+       "inputs": {},
+       "steps": [
+        {
+         "stepId": "create",
+         "operationId": "create",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 201
+          }
+         ],
+         "outputs": {
+          "sentQuery": "$request.query.q",
+          "sentTenant": "$request.header.x-tenant",
+          "sentName": "$request.body#/name",
+          "url": "$url",
+          "method": "$method",
+          "status": "$statusCode",
+          "location": "$response.header.location"
+         }
+        },
+        {
+         "stepId": "follow",
+         "operationId": "follow",
+         "parameters": [
+          {
+           "in": "path",
+           "name": "name",
+           "value": "$steps.create.outputs.sentName"
+          },
+          {
+           "in": "header",
+           "name": "X-From",
+           "value": "{$steps.create.outputs.method} {$steps.create.outputs.status} {$steps.create.outputs.location}"
+          }
+         ],
+         "replacements": [
+          {
+           "target": "/query",
+           "value": "$steps.create.outputs.sentQuery"
+          },
+          {
+           "target": "/tenant",
+           "value": "$steps.create.outputs.sentTenant"
+          },
+          {
+           "target": "/url",
+           "value": "$steps.create.outputs.url"
+          }
+         ],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "create",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 201,
+     "headers": {
+      "Location": "/api/things/lamp"
+     }
+    },
+    {
+     "status": 200
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://shop.example.com/api/things?q=a+b%26c",
+      "headers": {
+       "X-Tenant": "acme",
+       "content-type": "application/json",
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=create,capacitylab.stage_id=smoke"
+      },
+      "body": "{\"name\":\"lamp\",\"tags\":[\"x\"]}"
+     },
+     {
+      "method": "PUT",
+      "url": "https://shop.example.com/api/things/lamp",
+      "headers": {
+       "content-type": "application/json",
+       "User-Agent": "capacitylab-run/corpus-run",
+       "X-From": "POST 201 /api/things/lamp",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=follow,capacitylab.stage_id=smoke"
+      },
+      "body": "{\"query\":\"a b&c\",\"tenant\":\"acme\",\"url\":\"https://shop.example.com/api/things?q=a+b%26c\"}"
+     }
+    ],
+    "records": [
+     {
+      "operation": "create"
+     },
+     {
+      "operation": "follow"
+     }
+    ],
+    "outcome": {
+     "outcome": "completed",
+     "breakingStep": ""
+    }
+   }
+  },
+  {
+   "name": "timeout-and-no-response",
+   "about": "Ответ без статуса с error_code 1050 — класс timeout.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:4166590058b8df2db6e4b95aae7e4d0bb874480387b5b73fd2a1bf96e53692bb",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "slow",
+      "name": "slow",
+      "method": "GET",
+      "path": "/api/slow",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "slow",
+      "deploymentId": "target",
+      "operationId": "slow",
+      "program": {
+       "id": "slow",
+       "name": "Slow",
+       "inputs": {},
+       "steps": [
+        {
+         "stepId": "slow",
+         "operationId": "slow",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "slow",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 0,
+     "error_code": 1050
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/slow",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=slow,capacitylab.stage_id=smoke"
+      },
+      "body": null
+     }
+    ],
+    "records": [
+     {
+      "operation": "slow",
+      "failed": true,
+      "reason": "timeout"
+     }
+    ],
+    "outcome": {
+     "outcome": "failed",
+     "breakingStep": "slow"
+    }
+   }
+  },
+  {
+   "name": "json-replacements-and-literals",
+   "about": "Подстановки в тело по указателю и в строке, числа и булевы остаются собой, querystring целиком.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:e1f11a564a43da252f5a2d6ae31562cef6f617803b75dc1eecade5d2d9974172",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "quote",
+      "name": "quote",
+      "method": "POST",
+      "path": "/api/quote",
+      "headers": {
+       "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+       "kind": "json",
+       "value": {
+        "items": [
+         {
+          "id": 0,
+          "qty": 1
+         }
+        ],
+        "note": "",
+        "ref": "placeholder",
+        "gift": false
+       }
+      },
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "quote",
+      "deploymentId": "target",
+      "operationId": "quote",
+      "program": {
+       "id": "quote",
+       "name": "Quote",
+       "inputs": {
+        "n": {
+         "kind": "iteration"
+        },
+        "ref": {
+         "kind": "template",
+         "parts": [
+          "order-",
+          "$inputs.n",
+          "-x"
+         ]
+        }
+       },
+       "steps": [
+        {
+         "stepId": "quote",
+         "operationId": "quote",
+         "parameters": [
+          {
+           "in": "querystring",
+           "name": "q",
+           "value": "a=1&b=two&b=3"
+          }
+         ],
+         "replacements": [
+          {
+           "target": "/note",
+           "value": "n-{$inputs.n}"
+          },
+          {
+           "target": "/items/0/id",
+           "value": "$inputs.n"
+          },
+          {
+           "target": "/ref",
+           "value": "$inputs.ref"
+          }
+         ],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "quote",
+   "iteration": 7,
+   "iterationInInstance": 7,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 200
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://shop.example.com/api/quote?a=1&b=two&b=3",
+      "headers": {
+       "content-type": "application/json; charset=utf-8",
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=quote,capacitylab.stage_id=smoke"
+      },
+      "body": "{\"items\":[{\"id\":7,\"qty\":1}],\"note\":\"n-7\",\"ref\":\"order-7-x\",\"gift\":false}"
+     }
+    ],
+    "records": [
+     {
+      "operation": "quote"
+     }
+    ],
+    "outcome": {
+     "outcome": "completed",
+     "breakingStep": ""
+    }
+   }
+  },
+  {
+   "name": "querystring-encoded",
+   "about": "in: querystring — литерал и значение из ответа: пробел, не-ASCII, |[] и одинокий % уходят в %XX (RFC 3986), &=+ и готовые %XX как есть.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:aea10d4f25ed9bd441f34fe54212c1cc776bb4a9fe8c287652337836ce2c47a1",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "first",
+      "name": "first",
+      "method": "GET",
+      "path": "/api/search",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "more",
+      "name": "more",
+      "method": "GET",
+      "path": "/api/more",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "search",
+      "deploymentId": "target",
+      "operationId": "first",
+      "program": {
+       "id": "search",
+       "name": "Search",
+       "inputs": {},
+       "steps": [
+        {
+         "stepId": "first",
+         "operationId": "first",
+         "parameters": [
+          {
+           "in": "querystring",
+           "name": "q",
+           "value": "q=two words&tag=a|b&name=ü€&pct=100%&ok=%41+b&c=[1]&s=/x?y:@!'*"
+          }
+         ],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {
+          "name": "$request.query.name",
+          "tag": "$request.query.tag",
+          "next": "$response.body#/next"
+         }
+        },
+        {
+         "stepId": "more",
+         "operationId": "more",
+         "parameters": [
+          {
+           "in": "querystring",
+           "name": "q",
+           "value": "$steps.first.outputs.next"
+          }
+         ],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {
+          "sentQ": "$request.query.q",
+          "url": "$url"
+         }
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "search",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json"
+     },
+     "body": "{\"next\":\"page=2&q=a b\\\"c<d>{e}^\"}"
+    },
+    {
+     "status": 200
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/search?q=two%20words&tag=a%7Cb&name=%C3%BC%E2%82%AC&pct=100%25&ok=%41+b&c=%5B1%5D&s=/x?y:@!'*",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=first,capacitylab.stage_id=smoke"
+      },
+      "body": null
+     },
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/more?page=2&q=a%20b%22c%3Cd%3E%7Be%7D%5E",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=more,capacitylab.stage_id=smoke"
+      },
+      "body": null
+     }
+    ],
+    "records": [
+     {
+      "operation": "first"
+     },
+     {
+      "operation": "more"
+     }
+    ],
+    "outcome": {
+     "outcome": "completed",
+     "breakingStep": ""
+    }
+   }
+  },
+  {
+   "name": "querystring-encoder-edges",
+   "about": "Края кодирования: %2f остаётся, одинокий % и %4 в конце — %25, эмодзи и \\t — %XX; одинокий суррогат из ответа — U+FFFD (%EF%BF%BD) и в querystring, и в in: query.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:ff628631c75d713b7cce33af9ac04ec2356e906ab0ab3e76eb1c886e0c1eb5c3",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "first",
+      "name": "first",
+      "method": "GET",
+      "path": "/api/edge",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "second",
+      "name": "second",
+      "method": "GET",
+      "path": "/api/second",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "third",
+      "name": "third",
+      "method": "GET",
+      "path": "/api/third",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "edges",
+      "deploymentId": "target",
+      "operationId": "first",
+      "program": {
+       "id": "edges",
+       "name": "Edges",
+       "inputs": {},
+       "steps": [
+        {
+         "stepId": "first",
+         "operationId": "first",
+         "parameters": [
+          {
+           "in": "querystring",
+           "name": "q",
+           "value": "a=%2f&c=%&d=😀&b=%4"
+          }
+         ],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {
+          "next": "$response.body#/next",
+          "word": "$response.body#/word"
+         }
+        },
+        {
+         "stepId": "second",
+         "operationId": "second",
+         "parameters": [
+          {
+           "in": "querystring",
+           "name": "q",
+           "value": "$steps.first.outputs.next"
+          }
+         ],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        },
+        {
+         "stepId": "third",
+         "operationId": "third",
+         "parameters": [
+          {
+           "in": "query",
+           "name": "w",
+           "value": "$steps.first.outputs.word"
+          }
+         ],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "edges",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json"
+     },
+     "body": "{\"next\":\"t=x\\ty&s=\\ud800&p=\\udc00z&e=😀%\",\"word\":\"\\udbff!\"}"
+    },
+    {
+     "status": 200
+    },
+    {
+     "status": 200
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/edge?a=%2f&c=%25&d=%F0%9F%98%80&b=%254",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=first,capacitylab.stage_id=smoke"
+      },
+      "body": null
+     },
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/second?t=x%09y&s=%EF%BF%BD&p=%EF%BF%BDz&e=%F0%9F%98%80%25",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=second,capacitylab.stage_id=smoke"
+      },
+      "body": null
+     },
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/third?w=%EF%BF%BD!",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=third,capacitylab.stage_id=smoke"
+      },
+      "body": null
+     }
+    ],
+    "records": [
+     {
+      "operation": "first"
+     },
+     {
+      "operation": "second"
+     },
+     {
+      "operation": "third"
+     }
+    ],
+    "outcome": {
+     "outcome": "completed",
+     "breakingStep": ""
+    }
+   }
+  },
+  {
+   "name": "cookie-parameter-over-jar",
+   "about": "Параметр in: cookie перекрывает cookie из Set-Cookie с тем же именем, другая cookie из Set-Cookie остаётся.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:975e51c4ba26769b55f05494795ce24cad300a719bfc81e33ed96e6fb2b51bd9",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "hello",
+      "name": "hello",
+      "method": "GET",
+      "path": "/api/hello",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "seen",
+      "name": "seen",
+      "method": "GET",
+      "path": "/api/seen",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "prefs",
+      "name": "prefs",
+      "method": "GET",
+      "path": "/api/prefs",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "prefs",
+      "deploymentId": "target",
+      "operationId": "hello",
+      "program": {
+       "id": "prefs",
+       "name": "Prefs",
+       "inputs": {},
+       "steps": [
+        {
+         "stepId": "hello",
+         "operationId": "hello",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        },
+        {
+         "stepId": "seen",
+         "operationId": "seen",
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        },
+        {
+         "stepId": "prefs",
+         "operationId": "prefs",
+         "parameters": [
+          {
+           "in": "cookie",
+           "name": "lang",
+           "value": "fr"
+          }
+         ],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "prefs",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 200,
+     "headers": {
+      "Set-Cookie": "lang=en; Path=/"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Set-Cookie": "seen=1"
+     }
+    },
+    {
+     "status": 200
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/hello",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=hello,capacitylab.stage_id=smoke"
+      },
+      "body": null
+     },
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/seen",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=seen,capacitylab.stage_id=smoke"
+      },
+      "cookies": {
+       "lang": "en"
+      },
+      "body": null
+     },
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/prefs",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=prefs,capacitylab.stage_id=smoke"
+      },
+      "cookies": {
+       "seen": "1",
+       "lang": "fr"
+      },
+      "body": null
+     }
+    ],
+    "records": [
+     {
+      "operation": "hello"
+     },
+     {
+      "operation": "seen"
+     },
+     {
+      "operation": "prefs"
+     }
+    ],
+    "outcome": {
+     "outcome": "completed",
+     "breakingStep": ""
+    }
+   }
+  },
+  {
+   "name": "setup-outputs",
+   "about": "Setup идёт один раз и отдаёт выходы шагов.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:89baff12d9ef3bfb77a48eebd0ddcba48f1097afa96940992ce989fb1588842b",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "view",
+      "name": "view",
+      "method": "GET",
+      "path": "/products",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "create",
+      "name": "create",
+      "method": "POST",
+      "path": "/test/products",
+      "headers": {},
+      "expectedStatuses": [
+       201
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "setup": {
+     "id": "seed",
+     "deploymentId": "target",
+     "program": {
+      "id": "seed",
+      "name": "Create test products",
+      "inputs": {},
+      "steps": [
+       {
+        "stepId": "create",
+        "operationId": "create",
+        "parameters": [],
+        "replacements": [],
+        "successCriteria": [
+         {
+          "left": "$statusCode",
+          "op": "==",
+          "right": 201
+         }
+        ],
+        "outputs": {
+         "ids": "$response.body#/ids"
+        }
+       }
+      ]
+     }
+    },
+    "workflows": [
+     {
+      "id": "browse",
+      "deploymentId": "target",
+      "operationId": "view",
+      "program": {
+       "id": "browse",
+       "name": "Open a product",
+       "inputs": {
+        "ids": {
+         "kind": "setup",
+         "from": "$steps.create.outputs.ids"
+        }
+       },
+       "steps": [
+        {
+         "stepId": "view",
+         "operationId": "view",
+         "parameters": [
+          {
+           "in": "query",
+           "name": "id",
+           "value": "$inputs.ids#/1"
+          }
+         ],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "setup",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 201,
+     "headers": {
+      "Content-Type": "application/json"
+     },
+     "body": "{\"ids\":[\"p1\",\"p2\"]}"
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://shop.example.com/test/products",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=create,capacitylab.stage_id=setup"
+      },
+      "body": null,
+      "timeout": "15000ms"
+     }
+    ],
+    "records": [
+     {
+      "operation": "create"
+     }
+    ],
+    "outcome": {
+     "outcome": "completed",
+     "breakingStep": ""
+    },
+    "outputs": {
+     "create": {
+      "ids": [
+       "p1",
+       "p2"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "setup-input-in-load",
+   "about": "Итерация нагрузки читает выход setup целиком и по указателю.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:89baff12d9ef3bfb77a48eebd0ddcba48f1097afa96940992ce989fb1588842b",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "view",
+      "name": "view",
+      "method": "GET",
+      "path": "/products",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "create",
+      "name": "create",
+      "method": "POST",
+      "path": "/test/products",
+      "headers": {},
+      "expectedStatuses": [
+       201
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "setup": {
+     "id": "seed",
+     "deploymentId": "target",
+     "program": {
+      "id": "seed",
+      "name": "Create test products",
+      "inputs": {},
+      "steps": [
+       {
+        "stepId": "create",
+        "operationId": "create",
+        "parameters": [],
+        "replacements": [],
+        "successCriteria": [
+         {
+          "left": "$statusCode",
+          "op": "==",
+          "right": 201
+         }
+        ],
+        "outputs": {
+         "ids": "$response.body#/ids"
+        }
+       }
+      ]
+     }
+    },
+    "workflows": [
+     {
+      "id": "browse",
+      "deploymentId": "target",
+      "operationId": "view",
+      "program": {
+       "id": "browse",
+       "name": "Open a product",
+       "inputs": {
+        "ids": {
+         "kind": "setup",
+         "from": "$steps.create.outputs.ids"
+        }
+       },
+       "steps": [
+        {
+         "stepId": "view",
+         "operationId": "view",
+         "parameters": [
+          {
+           "in": "query",
+           "name": "id",
+           "value": "$inputs.ids#/1"
+          }
+         ],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "browse",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "setupOutputs": {
+    "create": {
+     "ids": [
+      "p1",
+      "p2"
+     ]
+    }
+   },
+   "responses": [
+    {
+     "status": 200
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/products?id=p2",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=view,capacitylab.stage_id=smoke"
+      },
+      "body": null
+     }
+    ],
+    "records": [
+     {
+      "operation": "view"
+     }
+    ],
+    "outcome": {
+     "outcome": "completed",
+     "breakingStep": ""
+    }
+   }
+  },
+  {
+   "name": "structured-retry",
+   "about": "onFailure retry: два 503 и успех — итерация завершена, три запроса.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:a9dfa9c567d199b1c0a627b2a04c46eb89be5b54e0a78d087c5accde955dd631",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "pay",
+      "name": "pay",
+      "method": "POST",
+      "path": "/api/pay",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "pay",
+      "deploymentId": "target",
+      "operationId": "pay",
+      "program": {
+       "id": "pay",
+       "name": "Pay with retries",
+       "inputs": {},
+       "program": {
+        "entry": "pay",
+        "workflows": {
+         "pay": {
+          "inputs": {},
+          "inputSchema": {
+           "type": "object",
+           "properties": {}
+          },
+          "steps": [
+           {
+            "kind": "request",
+            "request": {
+             "stepId": "pay",
+             "operationId": "pay",
+             "parameters": [],
+             "replacements": [],
+             "successCriteria": [
+              {
+               "left": "$statusCode",
+               "op": "==",
+               "right": 200
+              }
+             ],
+             "outputs": {}
+            },
+            "successCriteria": [],
+            "controls": {
+             "maxVisits": 100,
+             "schedule": {
+              "kind": "dependencies",
+              "steps": []
+             },
+             "repetition": {
+              "kind": "once"
+             },
+             "beforeSeconds": 0,
+             "afterSeconds": 0,
+             "onSuccess": [],
+             "onFailure": [
+              {
+               "kind": "retry",
+               "name": "again",
+               "target": {
+                "kind": "self"
+               },
+               "retryLimit": 3,
+               "retryAfterSeconds": 0,
+               "criteria": []
+              }
+             ]
+            }
+           }
+          ],
+          "outputs": {}
+         }
+        },
+        "limits": {
+         "maxRequests": 10000,
+         "maxTransitions": 10000,
+         "maxDepth": 16,
+         "maxConcurrency": 8,
+         "maxDurationSeconds": 300,
+         "maxValueBytes": 65536,
+         "maxDataBytes": 1048576
+        }
+       },
+       "steps": [
+        {
+         "stepId": "pay_pay_4b72ce3ca1fe53ae56df729a5e4c2a6b6bd9099662e33093e50929582d4c0244",
+         "operationId": "pay",
+         "maxExecutions": 4,
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "pay",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 503
+    },
+    {
+     "status": 503
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json"
+     },
+     "body": "{\"paid\":true}"
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://shop.example.com/api/pay",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=pay,capacitylab.stage_id=smoke"
+      },
+      "body": null,
+      "timeout": "300000ms"
+     },
+     {
+      "method": "POST",
+      "url": "https://shop.example.com/api/pay",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=pay,capacitylab.stage_id=smoke"
+      },
+      "body": null,
+      "timeout": "300000ms"
+     },
+     {
+      "method": "POST",
+      "url": "https://shop.example.com/api/pay",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=pay,capacitylab.stage_id=smoke"
+      },
+      "body": null,
+      "timeout": "300000ms"
+     }
+    ],
+    "records": [
+     {
+      "operation": "pay",
+      "failed": true,
+      "reason": "503"
+     },
+     {
+      "operation": "pay",
+      "failed": true,
+      "reason": "503"
+     },
+     {
+      "operation": "pay"
+     }
+    ],
+    "outcome": {
+     "outcome": "completed",
+     "breakingStep": ""
+    }
+   }
+  },
+  {
+   "name": "structured-retry-exhausted",
+   "about": "onFailure retry сверх retryLimit: итерация провалена на этом шаге.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:00dccb86cfa4c11d34456c2235fed4cd1063db76fa9b9b03a5a0ad8bd6d40038",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "pay",
+      "name": "pay",
+      "method": "POST",
+      "path": "/api/pay",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "pay",
+      "deploymentId": "target",
+      "operationId": "pay",
+      "program": {
+       "id": "pay",
+       "name": "Pay with retries",
+       "inputs": {},
+       "program": {
+        "entry": "pay",
+        "workflows": {
+         "pay": {
+          "inputs": {},
+          "inputSchema": {
+           "type": "object",
+           "properties": {}
+          },
+          "steps": [
+           {
+            "kind": "request",
+            "request": {
+             "stepId": "pay",
+             "operationId": "pay",
+             "parameters": [],
+             "replacements": [],
+             "successCriteria": [
+              {
+               "left": "$statusCode",
+               "op": "==",
+               "right": 200
+              }
+             ],
+             "outputs": {}
+            },
+            "successCriteria": [],
+            "controls": {
+             "maxVisits": 100,
+             "schedule": {
+              "kind": "dependencies",
+              "steps": []
+             },
+             "repetition": {
+              "kind": "once"
+             },
+             "beforeSeconds": 0,
+             "afterSeconds": 0,
+             "onSuccess": [],
+             "onFailure": [
+              {
+               "kind": "retry",
+               "name": "again",
+               "target": {
+                "kind": "self"
+               },
+               "retryLimit": 1,
+               "retryAfterSeconds": 0,
+               "criteria": []
+              }
+             ]
+            }
+           }
+          ],
+          "outputs": {}
+         }
+        },
+        "limits": {
+         "maxRequests": 10000,
+         "maxTransitions": 10000,
+         "maxDepth": 16,
+         "maxConcurrency": 8,
+         "maxDurationSeconds": 300,
+         "maxValueBytes": 65536,
+         "maxDataBytes": 1048576
+        }
+       },
+       "steps": [
+        {
+         "stepId": "pay_pay_4b72ce3ca1fe53ae56df729a5e4c2a6b6bd9099662e33093e50929582d4c0244",
+         "operationId": "pay",
+         "maxExecutions": 2,
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "pay",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 500
+    },
+    {
+     "status": 500
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://shop.example.com/api/pay",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=pay,capacitylab.stage_id=smoke"
+      },
+      "body": null,
+      "timeout": "300000ms"
+     },
+     {
+      "method": "POST",
+      "url": "https://shop.example.com/api/pay",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=pay,capacitylab.stage_id=smoke"
+      },
+      "body": null,
+      "timeout": "300000ms"
+     }
+    ],
+    "records": [
+     {
+      "operation": "pay",
+      "failed": true,
+      "reason": "500"
+     },
+     {
+      "operation": "pay",
+      "failed": true,
+      "reason": "500"
+     }
+    ],
+    "outcome": {
+     "outcome": "failed",
+     "breakingStep": "pay_pay_4b72ce3ca1fe53ae56df729a5e4c2a6b6bd9099662e33093e50929582d4c0244"
+    }
+   }
+  },
+  {
+   "name": "structured-goto-poll",
+   "about": "onSuccess goto по условию на теле: опрос, пока state не done, затем следующий шаг.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:1ebd1ec5b08bcf344ae4d87f2e4ab15b33b8ced27b1a0cd77119598bd5dd21c3",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "poll",
+      "name": "poll",
+      "method": "GET",
+      "path": "/api/jobs/{id}",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "result",
+      "name": "result",
+      "method": "GET",
+      "path": "/api/jobs/{id}/result",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "start",
+      "name": "start",
+      "method": "POST",
+      "path": "/api/jobs",
+      "headers": {},
+      "expectedStatuses": [
+       202
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "job",
+      "deploymentId": "target",
+      "operationId": "poll",
+      "program": {
+       "id": "job",
+       "name": "Start a job and poll it",
+       "inputs": {},
+       "program": {
+        "entry": "job",
+        "workflows": {
+         "job": {
+          "inputs": {},
+          "inputSchema": {
+           "type": "object",
+           "properties": {}
+          },
+          "steps": [
+           {
+            "kind": "request",
+            "request": {
+             "stepId": "start",
+             "operationId": "start",
+             "parameters": [],
+             "replacements": [],
+             "successCriteria": [
+              {
+               "left": "$statusCode",
+               "op": "==",
+               "right": 202
+              }
+             ],
+             "outputs": {
+              "id": "$response.body#/id"
+             }
+            },
+            "successCriteria": [],
+            "controls": {
+             "maxVisits": 100,
+             "schedule": {
+              "kind": "dependencies",
+              "steps": []
+             },
+             "repetition": {
+              "kind": "once"
+             },
+             "beforeSeconds": 0,
+             "afterSeconds": 0,
+             "onSuccess": [],
+             "onFailure": []
+            }
+           },
+           {
+            "kind": "request",
+            "request": {
+             "stepId": "poll",
+             "operationId": "poll",
+             "parameters": [
+              {
+               "in": "path",
+               "name": "id",
+               "value": "$steps.start.outputs.id"
+              }
+             ],
+             "replacements": [],
+             "successCriteria": [
+              {
+               "left": "$statusCode",
+               "op": "==",
+               "right": 200
+              }
+             ],
+             "outputs": {}
+            },
+            "successCriteria": [],
+            "controls": {
+             "maxVisits": 100,
+             "schedule": {
+              "kind": "dependencies",
+              "steps": [
+               "start"
+              ]
+             },
+             "repetition": {
+              "kind": "once"
+             },
+             "beforeSeconds": 0,
+             "afterSeconds": 0,
+             "onSuccess": [
+              {
+               "kind": "goto",
+               "name": "wait",
+               "target": {
+                "kind": "step",
+                "stepId": "poll"
+               },
+               "criteria": [
+                {
+                 "kind": "expression",
+                 "tokens": [
+                  {
+                   "kind": "reference",
+                   "expression": "$response.body#/state"
+                  },
+                  {
+                   "kind": "literal",
+                   "value": "done"
+                  },
+                  {
+                   "kind": "operator",
+                   "op": "!="
+                  }
+                 ]
+                }
+               ]
+              }
+             ],
+             "onFailure": []
+            }
+           },
+           {
+            "kind": "request",
+            "request": {
+             "stepId": "result",
+             "operationId": "result",
+             "parameters": [
+              {
+               "in": "path",
+               "name": "id",
+               "value": "$steps.start.outputs.id"
+              }
+             ],
+             "replacements": [],
+             "successCriteria": [
+              {
+               "left": "$statusCode",
+               "op": "==",
+               "right": 200
+              }
+             ],
+             "outputs": {}
+            },
+            "successCriteria": [],
+            "controls": {
+             "maxVisits": 100,
+             "schedule": {
+              "kind": "dependencies",
+              "steps": [
+               "poll",
+               "start"
+              ]
+             },
+             "repetition": {
+              "kind": "once"
+             },
+             "beforeSeconds": 0,
+             "afterSeconds": 0,
+             "onSuccess": [],
+             "onFailure": []
+            }
+           }
+          ],
+          "outputs": {}
+         }
+        },
+        "limits": {
+         "maxRequests": 10000,
+         "maxTransitions": 10000,
+         "maxDepth": 16,
+         "maxConcurrency": 8,
+         "maxDurationSeconds": 300,
+         "maxValueBytes": 65536,
+         "maxDataBytes": 1048576
+        }
+       },
+       "steps": [
+        {
+         "stepId": "job_poll_1f258fc5481e4cc4f0e415dda243cb746d556802f24282c7bf8966022e0ebe51",
+         "operationId": "poll",
+         "maxExecutions": 100,
+         "parameters": [
+          {
+           "in": "path",
+           "name": "id",
+           "value": "$steps.start.outputs.id"
+          }
+         ],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        },
+        {
+         "stepId": "job_result_2ee7a5b356b182d261a5023a3bc0f2f3fb6209aa0f4c1ebc113313bd7fd72ae5",
+         "operationId": "result",
+         "maxExecutions": 1,
+         "parameters": [
+          {
+           "in": "path",
+           "name": "id",
+           "value": "$steps.start.outputs.id"
+          }
+         ],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        },
+        {
+         "stepId": "job_start_06e0d455dc3c8c1e11b886b641c93689b8d4b59268aeb05cdb1870cbdf0582ca",
+         "operationId": "start",
+         "maxExecutions": 1,
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 202
+          }
+         ],
+         "outputs": {
+          "id": "$response.body#/id"
+         }
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "job",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 202,
+     "headers": {
+      "Content-Type": "application/json"
+     },
+     "body": "{\"id\":\"j1\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json"
+     },
+     "body": "{\"state\":\"running\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json"
+     },
+     "body": "{\"state\":\"running\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json"
+     },
+     "body": "{\"state\":\"DONE\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json"
+     },
+     "body": "{\"value\":42}"
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://shop.example.com/api/jobs",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=start,capacitylab.stage_id=smoke"
+      },
+      "body": null,
+      "timeout": "300000ms"
+     },
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/jobs/j1",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=poll,capacitylab.stage_id=smoke"
+      },
+      "body": null,
+      "timeout": "300000ms"
+     },
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/jobs/j1",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=poll,capacitylab.stage_id=smoke"
+      },
+      "body": null,
+      "timeout": "300000ms"
+     },
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/jobs/j1",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=poll,capacitylab.stage_id=smoke"
+      },
+      "body": null,
+      "timeout": "300000ms"
+     },
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/jobs/j1/result",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=result,capacitylab.stage_id=smoke"
+      },
+      "body": null,
+      "timeout": "300000ms"
+     }
+    ],
+    "records": [
+     {
+      "operation": "start"
+     },
+     {
+      "operation": "poll"
+     },
+     {
+      "operation": "poll"
+     },
+     {
+      "operation": "poll"
+     },
+     {
+      "operation": "result"
+     }
+    ],
+    "outcome": {
+     "outcome": "completed",
+     "breakingStep": ""
+    }
+   }
+  },
+  {
+   "name": "structured-end-on-failure",
+   "about": "onFailure end с условием: провал шага с 404 завершает итерацию, следующий шаг не идёт.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:7f8a85a19ecac415ddc8880ad944ad0247e5eb4815ffd59476c75f5421a78661",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "find",
+      "name": "find",
+      "method": "GET",
+      "path": "/api/find",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "use",
+      "name": "use",
+      "method": "POST",
+      "path": "/api/use",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "lookup",
+      "deploymentId": "target",
+      "operationId": "find",
+      "program": {
+       "id": "lookup",
+       "name": "Look up or stop",
+       "inputs": {},
+       "program": {
+        "entry": "lookup",
+        "workflows": {
+         "lookup": {
+          "inputs": {},
+          "inputSchema": {
+           "type": "object",
+           "properties": {}
+          },
+          "steps": [
+           {
+            "kind": "request",
+            "request": {
+             "stepId": "find",
+             "operationId": "find",
+             "parameters": [],
+             "replacements": [],
+             "successCriteria": [
+              {
+               "left": "$statusCode",
+               "op": "==",
+               "right": 200
+              }
+             ],
+             "outputs": {}
+            },
+            "successCriteria": [],
+            "controls": {
+             "maxVisits": 100,
+             "schedule": {
+              "kind": "dependencies",
+              "steps": []
+             },
+             "repetition": {
+              "kind": "once"
+             },
+             "beforeSeconds": 0,
+             "afterSeconds": 0,
+             "onSuccess": [],
+             "onFailure": [
+              {
+               "kind": "end",
+               "name": "gone",
+               "criteria": [
+                {
+                 "kind": "expression",
+                 "tokens": [
+                  {
+                   "kind": "reference",
+                   "expression": "$statusCode"
+                  },
+                  {
+                   "kind": "literal",
+                   "value": 404
+                  },
+                  {
+                   "kind": "operator",
+                   "op": "=="
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           },
+           {
+            "kind": "request",
+            "request": {
+             "stepId": "use",
+             "operationId": "use",
+             "parameters": [],
+             "replacements": [],
+             "successCriteria": [
+              {
+               "left": "$statusCode",
+               "op": "==",
+               "right": 200
+              }
+             ],
+             "outputs": {}
+            },
+            "successCriteria": [],
+            "controls": {
+             "maxVisits": 100,
+             "schedule": {
+              "kind": "dependencies",
+              "steps": [
+               "find"
+              ]
+             },
+             "repetition": {
+              "kind": "once"
+             },
+             "beforeSeconds": 0,
+             "afterSeconds": 0,
+             "onSuccess": [],
+             "onFailure": []
+            }
+           }
+          ],
+          "outputs": {}
+         }
+        },
+        "limits": {
+         "maxRequests": 10000,
+         "maxTransitions": 10000,
+         "maxDepth": 16,
+         "maxConcurrency": 8,
+         "maxDurationSeconds": 300,
+         "maxValueBytes": 65536,
+         "maxDataBytes": 1048576
+        }
+       },
+       "steps": [
+        {
+         "stepId": "lookup_find_4aff4b3ce7eaa92d32ee076b50570546b1901c8c50944abedf2a0f241e8ac40a",
+         "operationId": "find",
+         "maxExecutions": 1,
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        },
+        {
+         "stepId": "lookup_use_ecce6b5b754683ef495ce8cbca392e3b89c4c90c86e195d928c61bcd8ca54d85",
+         "operationId": "use",
+         "maxExecutions": 1,
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "lookup",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 404
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/find",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=find,capacitylab.stage_id=smoke"
+      },
+      "body": null,
+      "timeout": "300000ms"
+     }
+    ],
+    "records": [
+     {
+      "operation": "find",
+      "failed": true,
+      "reason": "404"
+     }
+    ],
+    "outcome": {
+     "outcome": "failed",
+     "breakingStep": "lookup_find_4aff4b3ce7eaa92d32ee076b50570546b1901c8c50944abedf2a0f241e8ac40a"
+    }
+   }
+  },
+  {
+   "name": "structured-jsonpath-criterion",
+   "about": "Критерий JSONPath с context: условие на узлы, а не на истинность значения.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:85f0e464fec6b7f7b325355d0daef8cef0cde912ace0f63776c7a37ab6370c43",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "nodes",
+      "name": "nodes",
+      "method": "GET",
+      "path": "/api/nodes",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "use",
+      "name": "use",
+      "method": "POST",
+      "path": "/api/use",
+      "headers": {
+       "content-type": "application/json"
+      },
+      "body": {
+       "kind": "json",
+       "value": {
+        "names": "",
+        "first": ""
+       }
+      },
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "ready",
+      "deploymentId": "target",
+      "operationId": "nodes",
+      "program": {
+       "id": "ready",
+       "name": "Wait until ready",
+       "inputs": {},
+       "program": {
+        "entry": "ready",
+        "workflows": {
+         "ready": {
+          "inputs": {},
+          "inputSchema": {
+           "type": "object",
+           "properties": {}
+          },
+          "steps": [
+           {
+            "kind": "request",
+            "request": {
+             "stepId": "nodes",
+             "operationId": "nodes",
+             "parameters": [],
+             "replacements": [],
+             "successCriteria": [
+              {
+               "left": "$statusCode",
+               "op": "==",
+               "right": 200
+              }
+             ],
+             "outputs": {
+              "names": {
+               "context": "$response.body",
+               "selector": "$.nodes[?@.state == 'ready'].name",
+               "type": "jsonpath"
+              },
+              "first": {
+               "context": "$response.body",
+               "selector": "$.nodes[0].name",
+               "type": "jsonpath"
+              }
+             }
+            },
+            "successCriteria": [
+             {
+              "kind": "jsonpath",
+              "context": "$response.body",
+              "condition": "$.nodes[?@.state == 'ready' && @.load < 0.8]"
+             }
+            ],
+            "controls": {
+             "maxVisits": 100,
+             "schedule": {
+              "kind": "dependencies",
+              "steps": []
+             },
+             "repetition": {
+              "kind": "once"
+             },
+             "beforeSeconds": 0,
+             "afterSeconds": 0,
+             "onSuccess": [],
+             "onFailure": []
+            }
+           },
+           {
+            "kind": "request",
+            "request": {
+             "stepId": "use",
+             "operationId": "use",
+             "parameters": [],
+             "replacements": [
+              {
+               "target": "/names",
+               "value": "$steps.nodes.outputs.names"
+              },
+              {
+               "target": "/first",
+               "value": "$steps.nodes.outputs.first"
+              }
+             ],
+             "successCriteria": [
+              {
+               "left": "$statusCode",
+               "op": "==",
+               "right": 200
+              }
+             ],
+             "outputs": {}
+            },
+            "successCriteria": [],
+            "controls": {
+             "maxVisits": 100,
+             "schedule": {
+              "kind": "dependencies",
+              "steps": [
+               "nodes"
+              ]
+             },
+             "repetition": {
+              "kind": "once"
+             },
+             "beforeSeconds": 0,
+             "afterSeconds": 0,
+             "onSuccess": [],
+             "onFailure": []
+            }
+           }
+          ],
+          "outputs": {}
+         }
+        },
+        "limits": {
+         "maxRequests": 10000,
+         "maxTransitions": 10000,
+         "maxDepth": 16,
+         "maxConcurrency": 8,
+         "maxDurationSeconds": 300,
+         "maxValueBytes": 65536,
+         "maxDataBytes": 1048576
+        }
+       },
+       "steps": [
+        {
+         "stepId": "ready_nodes_f733841abb8fc718b079f35177f8029a98aa632a2c398ffafc89ee700ccae8a3",
+         "operationId": "nodes",
+         "maxExecutions": 1,
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {
+          "names": {
+           "context": "$response.body",
+           "selector": "$.nodes[?@.state == 'ready'].name",
+           "type": "jsonpath"
+          },
+          "first": {
+           "context": "$response.body",
+           "selector": "$.nodes[0].name",
+           "type": "jsonpath"
+          }
+         }
+        },
+        {
+         "stepId": "ready_use_9b7ca873481456def0b91803430d773d864e4f2451bfbf3a48c24d62bfd0cce3",
+         "operationId": "use",
+         "maxExecutions": 1,
+         "parameters": [],
+         "replacements": [
+          {
+           "target": "/names",
+           "value": "$steps.nodes.outputs.names"
+          },
+          {
+           "target": "/first",
+           "value": "$steps.nodes.outputs.first"
+          }
+         ],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "ready",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json"
+     },
+     "body": "{\"nodes\":[{\"name\":\"a\",\"state\":\"busy\",\"load\":0.1},{\"name\":\"b\",\"state\":\"ready\",\"load\":0.5},{\"name\":\"c\",\"state\":\"ready\",\"load\":0.9}]}"
+    },
+    {
+     "status": 200
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/nodes",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=nodes,capacitylab.stage_id=smoke"
+      },
+      "body": null,
+      "timeout": "300000ms"
+     },
+     {
+      "method": "POST",
+      "url": "https://shop.example.com/api/use",
+      "headers": {
+       "content-type": "application/json",
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=use,capacitylab.stage_id=smoke"
+      },
+      "body": "{\"names\":[\"b\",\"c\"],\"first\":\"a\"}",
+      "timeout": "300000ms"
+     }
+    ],
+    "records": [
+     {
+      "operation": "nodes"
+     },
+     {
+      "operation": "use"
+     }
+    ],
+    "outcome": {
+     "outcome": "completed",
+     "breakingStep": ""
+    }
+   }
+  },
+  {
+   "name": "structured-nested-workflow",
+   "about": "Шаг вызывает другой workflow с аргументом и читает его выход.",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:17d14da5f0b20f11d8a5d2932b5a6ecc3cb07a6650a43eca8d9981377f8b3af4",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "pay",
+      "name": "pay",
+      "method": "POST",
+      "path": "/api/pay",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     },
+     {
+      "id": "signin",
+      "name": "signin",
+      "method": "POST",
+      "path": "/api/signin",
+      "headers": {
+       "content-type": "application/json"
+      },
+      "body": {
+       "kind": "json",
+       "value": {
+        "user": ""
+       }
+      },
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "checkout",
+      "deploymentId": "target",
+      "operationId": "pay",
+      "program": {
+       "id": "checkout",
+       "name": "Log in, then pay",
+       "inputs": {},
+       "program": {
+        "entry": "checkout",
+        "workflows": {
+         "checkout": {
+          "inputs": {},
+          "inputSchema": {
+           "type": "object",
+           "properties": {}
+          },
+          "steps": [
+           {
+            "kind": "call",
+            "stepId": "auth",
+            "workflowId": "login",
+            "arguments": {
+             "user": "bob"
+            },
+            "outputs": {
+             "session": "$outputs.session"
+            },
+            "successCriteria": [],
+            "controls": {
+             "maxVisits": 100,
+             "schedule": {
+              "kind": "dependencies",
+              "steps": []
+             },
+             "repetition": {
+              "kind": "once"
+             },
+             "beforeSeconds": 0,
+             "afterSeconds": 0,
+             "onSuccess": [],
+             "onFailure": []
+            }
+           },
+           {
+            "kind": "request",
+            "request": {
+             "stepId": "pay",
+             "operationId": "pay",
+             "parameters": [
+              {
+               "in": "header",
+               "name": "X-Session",
+               "value": "$steps.auth.outputs.session"
+              }
+             ],
+             "replacements": [],
+             "successCriteria": [
+              {
+               "left": "$statusCode",
+               "op": "==",
+               "right": 200
+              }
+             ],
+             "outputs": {}
+            },
+            "successCriteria": [],
+            "controls": {
+             "maxVisits": 100,
+             "schedule": {
+              "kind": "dependencies",
+              "steps": [
+               "auth"
+              ]
+             },
+             "repetition": {
+              "kind": "once"
+             },
+             "beforeSeconds": 0,
+             "afterSeconds": 0,
+             "onSuccess": [],
+             "onFailure": []
+            }
+           }
+          ],
+          "outputs": {}
+         },
+         "login": {
+          "inputs": {},
+          "inputSchema": {
+           "type": "object",
+           "properties": {
+            "user": {
+             "type": "string"
+            }
+           }
+          },
+          "steps": [
+           {
+            "kind": "request",
+            "request": {
+             "stepId": "signin",
+             "operationId": "signin",
+             "parameters": [],
+             "replacements": [
+              {
+               "target": "/user",
+               "value": "$inputs.user"
+              }
+             ],
+             "successCriteria": [
+              {
+               "left": "$statusCode",
+               "op": "==",
+               "right": 200
+              }
+             ],
+             "outputs": {
+              "session": "$response.body#/session"
+             }
+            },
+            "successCriteria": [],
+            "controls": {
+             "maxVisits": 100,
+             "schedule": {
+              "kind": "dependencies",
+              "steps": []
+             },
+             "repetition": {
+              "kind": "once"
+             },
+             "beforeSeconds": 0,
+             "afterSeconds": 0,
+             "onSuccess": [],
+             "onFailure": []
+            }
+           }
+          ],
+          "outputs": {
+           "session": "$steps.signin.outputs.session"
+          }
+         }
+        },
+        "limits": {
+         "maxRequests": 10000,
+         "maxTransitions": 10000,
+         "maxDepth": 16,
+         "maxConcurrency": 8,
+         "maxDurationSeconds": 300,
+         "maxValueBytes": 65536,
+         "maxDataBytes": 1048576
+        }
+       },
+       "steps": [
+        {
+         "stepId": "checkout_pay_fa3fba864050cf3f195597a49f8742d1e2a761bd1e78be49c3b5b3828c13f00f",
+         "operationId": "pay",
+         "maxExecutions": 1,
+         "parameters": [
+          {
+           "in": "header",
+           "name": "X-Session",
+           "value": "$steps.auth.outputs.session"
+          }
+         ],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        },
+        {
+         "stepId": "login_signin_2b53c2815ca060f52d0f847d86d7c0968a8e1bdb54122d7d19b49492c499141d",
+         "operationId": "signin",
+         "maxExecutions": 1,
+         "parameters": [],
+         "replacements": [
+          {
+           "target": "/user",
+           "value": "$inputs.user"
+          }
+         ],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {
+          "session": "$response.body#/session"
+         }
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "checkout",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 200,
+     "headers": {
+      "Content-Type": "application/json"
+     },
+     "body": "{\"session\":\"sess-1\"}"
+    },
+    {
+     "status": 200
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "url": "https://shop.example.com/api/signin",
+      "headers": {
+       "content-type": "application/json",
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=signin,capacitylab.stage_id=smoke"
+      },
+      "body": "{\"user\":\"bob\"}",
+      "timeout": "300000ms"
+     },
+     {
+      "method": "POST",
+      "url": "https://shop.example.com/api/pay",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "X-Session": "sess-1",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=pay,capacitylab.stage_id=smoke"
+      },
+      "body": null,
+      "timeout": "300000ms"
+     }
+    ],
+    "records": [
+     {
+      "operation": "signin"
+     },
+     {
+      "operation": "pay"
+     }
+    ],
+    "outcome": {
+     "outcome": "completed",
+     "breakingStep": ""
+    }
+   }
+  },
+  {
+   "name": "structured-request-budget",
+   "about": "Бесконечный goto упирается в maxRequests: итерация провалена целиком (failureScope business).",
+   "plan": {
+    "schema": "capacitylab.load-plan/1",
+    "compilerVersion": "corpus",
+    "loadPlanDigest": "sha256:ef737457b16e34e422ddec3707d05404b022cdd5a4822fad418c038cd2306319",
+    "title": "Corpus",
+    "targets": {
+     "target": "https://shop.example.com"
+    },
+    "operations": [
+     {
+      "id": "ping",
+      "name": "ping",
+      "method": "GET",
+      "path": "/api/ping",
+      "headers": {},
+      "expectedStatuses": [
+       200
+      ],
+      "responseChecks": [],
+      "businessRefusals": []
+     }
+    ],
+    "requiredSecretEnv": [],
+    "secrets": [],
+    "correlation": {
+     "profile": "capacitylab_target_telemetry",
+     "traceContext": "w3c",
+     "loadRunIdHeader": "x-capacitylab-load-run-id"
+    },
+    "workflows": [
+     {
+      "id": "spin",
+      "deploymentId": "target",
+      "operationId": "ping",
+      "program": {
+       "id": "spin",
+       "name": "Spin",
+       "inputs": {},
+       "program": {
+        "entry": "spin",
+        "workflows": {
+         "spin": {
+          "inputs": {},
+          "inputSchema": {
+           "type": "object",
+           "properties": {}
+          },
+          "steps": [
+           {
+            "kind": "request",
+            "request": {
+             "stepId": "ping",
+             "operationId": "ping",
+             "parameters": [],
+             "replacements": [],
+             "successCriteria": [
+              {
+               "left": "$statusCode",
+               "op": "==",
+               "right": 200
+              }
+             ],
+             "outputs": {}
+            },
+            "successCriteria": [],
+            "controls": {
+             "maxVisits": 10,
+             "schedule": {
+              "kind": "dependencies",
+              "steps": []
+             },
+             "repetition": {
+              "kind": "once"
+             },
+             "beforeSeconds": 0,
+             "afterSeconds": 0,
+             "onSuccess": [
+              {
+               "kind": "goto",
+               "name": "again",
+               "target": {
+                "kind": "step",
+                "stepId": "ping"
+               },
+               "criteria": []
+              }
+             ],
+             "onFailure": []
+            }
+           }
+          ],
+          "outputs": {}
+         }
+        },
+        "limits": {
+         "maxRequests": 3,
+         "maxTransitions": 10000,
+         "maxDepth": 16,
+         "maxConcurrency": 8,
+         "maxDurationSeconds": 300,
+         "maxValueBytes": 65536,
+         "maxDataBytes": 1048576
+        }
+       },
+       "steps": [
+        {
+         "stepId": "spin_ping_b4dc273229828643845cec0d743bcc2b516d07261d7ee87691f487867cddbebe",
+         "operationId": "ping",
+         "maxExecutions": 3,
+         "parameters": [],
+         "replacements": [],
+         "successCriteria": [
+          {
+           "left": "$statusCode",
+           "op": "==",
+           "right": 200
+          }
+         ],
+         "outputs": {}
+        }
+       ]
+      },
+      "role": "load",
+      "arrivals": {
+       "kind": "once"
+      },
+      "phases": [
+       {
+        "id": "smoke",
+        "startsAfterSeconds": 0,
+        "durationSeconds": 60,
+        "startRateMilli": 1000,
+        "rateMilli": 1000
+       }
+      ],
+      "maxInFlight": 1,
+      "drainSeconds": 10
+     }
+    ]
+   },
+   "run": "spin",
+   "iteration": 0,
+   "iterationInInstance": 0,
+   "loadRunId": "corpus-run",
+   "responses": [
+    {
+     "status": 200
+    },
+    {
+     "status": 200
+    },
+    {
+     "status": 200
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/ping",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=ping,capacitylab.stage_id=smoke"
+      },
+      "body": null,
+      "timeout": "300000ms"
+     },
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/ping",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=ping,capacitylab.stage_id=smoke"
+      },
+      "body": null,
+      "timeout": "300000ms"
+     },
+     {
+      "method": "GET",
+      "url": "https://shop.example.com/api/ping",
+      "headers": {
+       "User-Agent": "capacitylab-run/corpus-run",
+       "x-capacitylab-load-run-id": "corpus-run",
+       "baggage": "capacitylab.load_run_id=corpus-run,capacitylab.operation_id=ping,capacitylab.stage_id=smoke"
+      },
+      "body": null,
+      "timeout": "300000ms"
+     }
+    ],
+    "records": [
+     {
+      "operation": "ping"
+     },
+     {
+      "operation": "ping"
+     },
+     {
+      "operation": "ping"
+     }
+    ],
+    "outcome": {
+     "outcome": "failed",
+     "breakingStep": "",
+     "failureScope": "business"
+    }
+   }
+  }
+ ]
+}

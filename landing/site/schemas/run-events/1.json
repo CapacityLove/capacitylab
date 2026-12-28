@@ -1,0 +1,420 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://capacitylab.dev/schemas/run-events/1.json",
+ "title": "CapacityLab run events, one line each",
+ "description": "CapacityLab run events, one line each: new fields are only added.",
+ "anyOf": [
+  {
+   "type": "object",
+   "properties": {
+    "seq": {
+     "type": "number"
+    },
+    "at": {
+     "type": "string"
+    },
+    "run_id": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "stream"
+     ]
+    },
+    "schema": {
+     "type": "string",
+     "enum": [
+      "capacitylab.run-events/1"
+     ]
+    }
+   },
+   "required": [
+    "seq",
+    "at",
+    "type",
+    "schema"
+   ],
+   "additionalProperties": true
+  },
+  {
+   "type": "object",
+   "properties": {
+    "seq": {
+     "type": "number"
+    },
+    "at": {
+     "type": "string"
+    },
+    "run_id": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "accepted"
+     ]
+    },
+    "report_url": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "price_micros": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "seq",
+    "at",
+    "type",
+    "report_url",
+    "price_micros"
+   ],
+   "additionalProperties": true
+  },
+  {
+   "type": "object",
+   "properties": {
+    "seq": {
+     "type": "number"
+    },
+    "at": {
+     "type": "string"
+    },
+    "run_id": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "run_started"
+     ]
+    },
+    "stages": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "stage": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       },
+       "start_rate": {
+        "type": "number"
+       },
+       "rate": {
+        "type": "number"
+       },
+       "duration_s": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "stage",
+       "id",
+       "start_rate",
+       "rate",
+       "duration_s"
+      ],
+      "additionalProperties": true
+     }
+    }
+   },
+   "required": [
+    "seq",
+    "at",
+    "type",
+    "stages"
+   ],
+   "additionalProperties": true
+  },
+  {
+   "type": "object",
+   "properties": {
+    "seq": {
+     "type": "number"
+    },
+    "at": {
+     "type": "string"
+    },
+    "run_id": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "stage_started"
+     ]
+    },
+    "stage": {
+     "type": "number"
+    },
+    "id": {
+     "type": "string"
+    },
+    "rate": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "seq",
+    "at",
+    "type",
+    "stage",
+    "id",
+    "rate"
+   ],
+   "additionalProperties": true
+  },
+  {
+   "type": "object",
+   "properties": {
+    "seq": {
+     "type": "number"
+    },
+    "at": {
+     "type": "string"
+    },
+    "run_id": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "stage_finished"
+     ]
+    },
+    "stage": {
+     "type": "number"
+    },
+    "id": {
+     "type": "string"
+    },
+    "sent": {
+     "type": "number"
+    },
+    "failed": {
+     "type": "number"
+    },
+    "p50_ms": {
+     "type": "number"
+    },
+    "p95_ms": {
+     "type": "number"
+    },
+    "p99_ms": {
+     "type": "number"
+    },
+    "slo": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "seq",
+    "at",
+    "type",
+    "stage",
+    "id",
+    "sent",
+    "failed"
+   ],
+   "additionalProperties": true
+  },
+  {
+   "type": "object",
+   "properties": {
+    "seq": {
+     "type": "number"
+    },
+    "at": {
+     "type": "string"
+    },
+    "run_id": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "progress"
+     ]
+    },
+    "from_s": {
+     "type": "number"
+    },
+    "seconds": {
+     "type": "number"
+    },
+    "sent": {
+     "type": "number"
+    },
+    "failed": {
+     "type": "number"
+    },
+    "p99_ms": {
+     "type": "number"
+    },
+    "in_flight": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "seq",
+    "at",
+    "type",
+    "from_s",
+    "seconds",
+    "sent",
+    "failed",
+    "in_flight"
+   ],
+   "additionalProperties": true
+  },
+  {
+   "type": "object",
+   "properties": {
+    "seq": {
+     "type": "number"
+    },
+    "at": {
+     "type": "string"
+    },
+    "run_id": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "slo_breached"
+     ]
+    },
+    "message": {
+     "type": "string"
+    },
+    "condition": {
+     "type": "object"
+    }
+   },
+   "required": [
+    "seq",
+    "at",
+    "type",
+    "message",
+    "condition"
+   ],
+   "additionalProperties": true
+  },
+  {
+   "type": "object",
+   "properties": {
+    "seq": {
+     "type": "number"
+    },
+    "at": {
+     "type": "string"
+    },
+    "run_id": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "run_stopping"
+     ]
+    },
+    "reason": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "seq",
+    "at",
+    "type",
+    "reason"
+   ],
+   "additionalProperties": true
+  },
+  {
+   "type": "object",
+   "properties": {
+    "seq": {
+     "type": "number"
+    },
+    "at": {
+     "type": "string"
+    },
+    "run_id": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "notice"
+     ]
+    },
+    "level": {
+     "type": "string",
+     "enum": [
+      "warning"
+     ]
+    },
+    "code": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "seq",
+    "at",
+    "type",
+    "level",
+    "code",
+    "message"
+   ],
+   "additionalProperties": true
+  },
+  {
+   "type": "object",
+   "properties": {
+    "seq": {
+     "type": "number"
+    },
+    "at": {
+     "type": "string"
+    },
+    "run_id": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "run_finished"
+     ]
+    },
+    "result": {
+     "type": "object"
+    },
+    "dropped_progress": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "seq",
+    "at",
+    "type",
+    "result",
+    "dropped_progress"
+   ],
+   "additionalProperties": true
+  }
+ ]
+}

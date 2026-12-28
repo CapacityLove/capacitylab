@@ -1,0 +1,446 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://capacitylab.dev/schemas/load-folder/1/readme.json",
+ "title": "CapacityLab LOAD/README.md front matter",
+ "description": "The YAML between the --- lines. What this schema cannot express, such as a weight for every workflow or a reference to an existing step, `capacitylab-load check` decides.",
+ "type": "object",
+ "properties": {
+  "capacitylab": {
+   "type": "string",
+   "enum": [
+    "load-folder/1"
+   ],
+   "description": "The format of the folder: exactly \"load-folder/1\""
+  },
+  "application": {
+   "type": "string",
+   "description": "What the folder describes, usually the host"
+  },
+  "arazzo": {
+   "anyOf": [
+    {
+     "type": "string",
+     "maxLength": 128,
+     "pattern": "^[A-Za-z0-9._-]+\\.arazzo\\.yaml$"
+    },
+    {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._-]+\\.arazzo\\.yaml$"
+     },
+     "minItems": 1,
+     "maxItems": 16,
+     "uniqueItems": true
+    }
+   ],
+   "description": "Arazzo version, \"1.1.0\"; in README.md the name of the scenario file"
+  },
+  "openapi": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "type": "string",
+       "enum": [
+        "path"
+       ],
+       "description": "Which form"
+      },
+      "path": {
+       "type": "string",
+       "maxLength": 512,
+       "pattern": "^(?:\\.\\.\\/)?[A-Za-z0-9._-]+(?:\\/[A-Za-z0-9._-]+)*$",
+       "description": "Path"
+      },
+      "source": {
+       "type": "string",
+       "pattern": "^[A-Za-z0-9_-]+$",
+       "description": "The target it is for, by its name"
+      }
+     },
+     "required": [
+      "kind",
+      "path"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "type": "string",
+       "enum": [
+        "none"
+       ],
+       "description": "Which form"
+      }
+     },
+     "required": [
+      "kind"
+     ],
+     "additionalProperties": false
+    }
+   ],
+   "description": "Where the OpenAPI file is, or {kind: none}"
+  },
+  "variables": {
+   "description": "Parameters of a run, read as $vars.<name>"
+  },
+  "data": {
+   "type": "object",
+   "patternProperties": {
+    "^[A-Za-z0-9_-]{1,64}$": {
+     "anyOf": [
+      {
+       "type": "string",
+       "pattern": "^data\\/[A-Za-z0-9._-]+\\.(?:csv(?:\\.gz|\\.zst)?|json|jsonl(?:\\.gz|\\.zst)?)$",
+       "maxLength": 512
+      },
+      {
+       "type": "string",
+       "pattern": "^data\\/(?:[A-Za-z0-9._-]+\\.proto|proto\\/(?:[A-Za-z0-9_-][A-Za-z0-9._-]*\\/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\\.proto|[A-Za-z0-9._-]+\\.(?:binpb|desc|protoset))$",
+       "maxLength": 512
+      },
+      {
+       "type": "string",
+       "pattern": "^data\\/[A-Za-z0-9._-]+\\.(?:graphql|gql)$",
+       "maxLength": 512
+      },
+      {
+       "type": "object",
+       "properties": {
+        "files": {
+         "type": "string",
+         "maxLength": 512,
+         "pattern": "^data\\/(?!proto\\/)(?:[A-Za-z0-9_-][A-Za-z0-9._-]*\\/)?(?=[^/]*\\*)[A-Za-z0-9_*-][A-Za-z0-9._*-]*$",
+         "description": "Mask of a set of files, data/photos/*.jpg: a table with a row per file"
+        },
+        "contentType": {
+         "type": "string",
+         "maxLength": 255,
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*\\/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*$",
+         "description": "Media type"
+        }
+       },
+       "required": [
+        "files"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "maxLength": 512,
+         "pattern": "^data\\/[A-Za-z0-9_-][A-Za-z0-9._-]*$",
+         "description": "Path of the file from the folder"
+        },
+        "filename": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 255,
+         "pattern": "^[^/\"\\\\\\p{Surrogate}]+$",
+         "description": "File name sent in an upload"
+        },
+        "contentType": {
+         "type": "string",
+         "maxLength": 255,
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*\\/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*$",
+         "description": "Media type"
+        }
+       },
+       "required": [
+        "path",
+        "contentType"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "maxLength": 512,
+         "pattern": "^data\\/[A-Za-z0-9_-][A-Za-z0-9._-]*$",
+         "description": "Path of the file from the folder"
+        },
+        "external": {
+         "type": "boolean",
+         "description": "true: the table stays a file and the engine reads it, up to 1 GiB; chosen by itself for a compressed file or one too large for the plan"
+        },
+        "format": {
+         "type": "string",
+         "enum": [
+          "csv",
+          "json",
+          "jsonl"
+         ],
+         "description": "Format of the table: csv, json or jsonl"
+        },
+        "delimiter": {
+         "type": "string",
+         "pattern": "^[^\\r\\n]$",
+         "description": "Separator of the columns"
+        },
+        "quote": {
+         "type": "string",
+         "pattern": "^[^\\r\\n]$",
+         "description": "Quote character"
+        },
+        "encoding": {
+         "type": "string",
+         "enum": [
+          "utf-8",
+          "utf-16",
+          "windows-1251"
+         ],
+         "description": "Text encoding"
+        },
+        "header": {
+         "type": "boolean",
+         "description": "false: the file has no line of column names"
+        },
+        "columnNames": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,39}$"
+         },
+         "minItems": 1,
+         "maxItems": 32,
+         "uniqueItems": true,
+         "description": "Names of the columns of a file without a header"
+        },
+        "rows": {
+         "type": "object",
+         "properties": {
+          "from": {
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 10000000,
+           "description": "First row"
+          },
+          "to": {
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 10000000,
+           "description": "Last row"
+          }
+         },
+         "additionalProperties": false,
+         "description": "Which rows are used"
+        },
+        "skipBlank": {
+         "type": "boolean",
+         "description": "Leave out empty lines"
+        },
+        "columns": {
+         "type": "object",
+         "patternProperties": {
+          "^[a-z][a-z0-9_]{0,39}$": {
+           "anyOf": [
+            {
+             "type": "string",
+             "enum": [
+              "string",
+              "integer",
+              "number",
+              "boolean",
+              "json"
+             ]
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "type": "string",
+               "enum": [
+                "string",
+                "integer",
+                "number",
+                "boolean",
+                "json"
+               ],
+               "description": "Kind"
+              },
+              "optional": {
+               "type": "boolean",
+               "description": "true: it may be absent"
+              },
+              "nullable": {
+               "type": "boolean",
+               "description": "An empty cell is null"
+              }
+             },
+             "additionalProperties": false
+            }
+           ]
+          }
+         },
+         "additionalProperties": false,
+         "description": "Types of the columns"
+        }
+       },
+       "required": [
+        "path"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "command": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "maxLength": 4096,
+          "pattern": "^[^\\0]*$"
+         },
+         "minItems": 1,
+         "maxItems": 32,
+         "description": "The program and its arguments; no shell. Starts only with --allow-commands or a yes in the terminal"
+        },
+        "timeout": {
+         "type": "string",
+         "description": "How long the program may work"
+        },
+        "format": {
+         "type": "string",
+         "enum": [
+          "csv",
+          "json"
+         ],
+         "description": "Format of the table: csv, json or jsonl"
+        }
+       },
+       "required": [
+        "command",
+        "format"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "sitemap": {
+         "type": "string",
+         "maxLength": 2048,
+         "pattern": "^https?:\\/\\/[^\\s@/]+(?:\\/\\S*)?$",
+         "description": "Address of a sitemap: a table with a row per page"
+        },
+        "limit": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 10000,
+         "description": "At most this many addresses of the sitemap"
+        }
+       },
+       "required": [
+        "sitemap"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "description": "Data files by name: a CSV, a JSON or a file to upload"
+  },
+  "secrets": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "uniqueItems": true,
+   "description": "Names of the secrets; their values are given at run time"
+  },
+  "secretData": {
+   "type": "object",
+   "patternProperties": {
+    "^[A-Za-z0-9_-]{1,64}$": {
+     "type": "object",
+     "properties": {
+      "columns": {
+       "type": "array",
+       "items": {
+        "anyOf": [
+         {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,39}$"
+         },
+         {
+          "type": "object",
+          "properties": {
+           "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "description": "Its name"
+           },
+           "public": {
+            "type": "boolean",
+            "description": "true: the column may be shown, such as a login"
+           }
+          },
+          "required": [
+           "name"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       },
+       "minItems": 1,
+       "maxItems": 32,
+       "description": "Columns"
+      }
+     },
+     "required": [
+      "columns"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "additionalProperties": false,
+   "maxProperties": 5,
+   "description": "Tables of accounts: names of the columns only; the rows are given at run time with --secret-data accounts=./accounts.csv"
+  },
+  "minCli": {
+   "type": "string",
+   "pattern": "^\\d{1,6}\\.\\d{1,6}\\.\\d{1,6}$",
+   "description": "Oldest CLI that reads this folder"
+  },
+  "generatedFrom": {
+   "type": "object",
+   "properties": {
+    "file": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 1024,
+     "description": "Its path from this folder"
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$",
+     "description": "Hash of the file then: `check` says generated_stale when it changed"
+    }
+   },
+   "required": [
+    "file",
+    "sha256"
+   ],
+   "additionalProperties": false,
+   "description": "The code `capacitylab-load generate` wrote this folder from"
+  }
+ },
+ "required": [
+  "capacitylab",
+  "application",
+  "arazzo",
+  "openapi",
+  "secrets"
+ ],
+ "additionalProperties": false
+}

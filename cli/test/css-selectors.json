@@ -1,0 +1,173 @@
+{
+  "accepted": [
+    "title",
+    "h1",
+    "h1, h2, h3",
+    "a",
+    "a[href]",
+    "article h1",
+    "main p",
+    "ul > li",
+    "ol > li",
+    "li",
+    "li:first-child",
+    "li:last-child",
+    "li:only-child",
+    "li:nth-child(2)",
+    "li:nth-child(odd)",
+    "li:nth-child(2n)",
+    "li:nth-child(-n+2)",
+    "li:nth-child( 3n + 1 )",
+    "p:nth-of-type(2)",
+    "p:first-of-type",
+    "h2 + p",
+    "h2 ~ p",
+    "h2 ~ *",
+    "* > * > a",
+    "body > *",
+    "table tr td",
+    "table > tbody > tr",
+    "tr:nth-of-type(odd) > td:last-of-type",
+    "th",
+    "td:empty",
+    "input",
+    "input[name=csrf]",
+    "input[type=\"hidden\"]",
+    "input:checked",
+    "input[checked]",
+    "option:checked",
+    "select option",
+    "input:disabled",
+    "form input:not([type=hidden])",
+    "form#login input",
+    "[class~=price]",
+    ".price",
+    "p.price.big",
+    "[lang|=en]",
+    "a[href^='/']",
+    "a[href$='.html']",
+    "a[href*=doc]",
+    "[data-id='A7' i]",
+    "a:not(.menu)",
+    "li:not(:first-child, .x)",
+    ":is(h1, h2) > a",
+    "div:has(p)",
+    "li:has(a[href])",
+    "section:has(h2, h3)",
+    "div div div",
+    "script",
+    "style",
+    "textarea",
+    "code",
+    "pre",
+    "#main",
+    "nav a:first-child",
+    "span",
+    "*",
+    "p",
+    "a:not(nav a)",
+    "h2:has(> a)",
+    "h2:has(+ p + p)",
+    "li:has(a > code)",
+    ":is(h1 ~ p, h2 ~ ul)",
+    "p:nth-last-of-type(1)"
+  ],
+  "refused": [
+    {
+      "selector": "",
+      "at": 1
+    },
+    {
+      "selector": "a >",
+      "at": 4
+    },
+    {
+      "selector": "a > > b",
+      "at": 5
+    },
+    {
+      "selector": "a:contains(x)",
+      "at": 2
+    },
+    {
+      "selector": "p::before",
+      "at": 3
+    },
+    {
+      "selector": "p:hover",
+      "at": 2
+    },
+    {
+      "selector": "a,",
+      "at": 3
+    },
+    {
+      "selector": "[a",
+      "at": 3
+    },
+    {
+      "selector": "[a=]",
+      "at": 4
+    },
+    {
+      "selector": "[a='x]",
+      "at": 7
+    },
+    {
+      "selector": "a b)",
+      "at": 4
+    },
+    {
+      "selector": ":nth-child(x)",
+      "at": 12
+    },
+    {
+      "selector": ":nth-child(2n+)",
+      "at": 12
+    },
+    {
+      "selector": ":not()",
+      "at": 6
+    },
+    {
+      "selector": "svg|a",
+      "at": 4
+    },
+    {
+      "selector": "#1a",
+      "at": 2
+    },
+    {
+      "selector": "..a",
+      "at": 2
+    },
+    {
+      "selector": "я > ::x",
+      "at": 6
+    },
+    {
+      "selector": ":nth-last-child(1)",
+      "at": 1
+    },
+    {
+      "selector": "a[b!=c]",
+      "at": 4
+    },
+    {
+      "selector": ":not(:not(:not(:not(:not(a)))))",
+      "at": 26
+    },
+    {
+      "selector": ":not(> b)",
+      "at": 6
+    },
+    {
+      "selector": ":has(> > b)",
+      "at": 8
+    },
+    {
+      "selector": ":has(a >)",
+      "at": 9
+    }
+  ]
+}

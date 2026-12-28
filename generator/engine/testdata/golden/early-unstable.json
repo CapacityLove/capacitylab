@@ -1,0 +1,708 @@
+{
+ "cases": [
+  {
+   "name": "queue-runaway-above-inflight",
+   "kind": "queue_runaway",
+   "floorMs": 5,
+   "windows": [
+    {
+     "p95Ms": 110,
+     "rps": 100,
+     "inFlightAvg": 20
+    },
+    {
+     "p95Ms": 130,
+     "rps": 101,
+     "inFlightAvg": 26
+    },
+    {
+     "p95Ms": 155,
+     "rps": 99,
+     "inFlightAvg": 34
+    },
+    {
+     "p95Ms": 185,
+     "rps": 100,
+     "inFlightAvg": 44
+    },
+    {
+     "p95Ms": 220,
+     "rps": 100,
+     "inFlightAvg": 56
+    }
+   ],
+   "expect": true
+  },
+  {
+   "name": "queue-runaway-small-inflight",
+   "kind": "queue_runaway",
+   "floorMs": 5,
+   "windows": [
+    {
+     "p95Ms": 80,
+     "rps": 50,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 100,
+     "rps": 50,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 130,
+     "rps": 50,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 170,
+     "rps": 50,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 220,
+     "rps": 50,
+     "inFlightAvg": 1
+    }
+   ],
+   "expect": true
+  },
+  {
+   "name": "noisy-shelf",
+   "kind": "queue_runaway",
+   "floorMs": 5,
+   "windows": [
+    {
+     "p95Ms": 100,
+     "rps": 100,
+     "inFlightAvg": 20
+    },
+    {
+     "p95Ms": 140,
+     "rps": 100,
+     "inFlightAvg": 24
+    },
+    {
+     "p95Ms": 110,
+     "rps": 100,
+     "inFlightAvg": 22
+    },
+    {
+     "p95Ms": 160,
+     "rps": 100,
+     "inFlightAvg": 26
+    },
+    {
+     "p95Ms": 120,
+     "rps": 100,
+     "inFlightAvg": 25
+    }
+   ],
+   "expect": false
+  },
+  {
+   "name": "rising-rps-does-not-count",
+   "kind": "queue_runaway",
+   "floorMs": 5,
+   "windows": [
+    {
+     "p95Ms": 100,
+     "rps": 50,
+     "inFlightAvg": 20
+    },
+    {
+     "p95Ms": 130,
+     "rps": 60,
+     "inFlightAvg": 26
+    },
+    {
+     "p95Ms": 160,
+     "rps": 70,
+     "inFlightAvg": 34
+    },
+    {
+     "p95Ms": 190,
+     "rps": 80,
+     "inFlightAvg": 44
+    },
+    {
+     "p95Ms": 230,
+     "rps": 90,
+     "inFlightAvg": 56
+    }
+   ],
+   "expect": false
+  },
+  {
+   "name": "queue-runaway-floor-units-ms",
+   "kind": "queue_runaway",
+   "floorMs": 40,
+   "windows": [
+    {
+     "p95Ms": 100,
+     "rps": 100,
+     "inFlightAvg": 20
+    },
+    {
+     "p95Ms": 120,
+     "rps": 100,
+     "inFlightAvg": 26
+    },
+    {
+     "p95Ms": 140,
+     "rps": 100,
+     "inFlightAvg": 34
+    },
+    {
+     "p95Ms": 160,
+     "rps": 100,
+     "inFlightAvg": 44
+    },
+    {
+     "p95Ms": 190,
+     "rps": 100,
+     "inFlightAvg": 56
+    }
+   ],
+   "expect": false
+  },
+  {
+   "name": "live-thrashing",
+   "kind": "live_thrashing",
+   "options": {
+    "holdMinS": 20,
+    "holdTransitionS": 5,
+    "maxLoadWorkflowPauseS": 0,
+    "sloLatencyMaxS": 2,
+    "hasStream": false,
+    "hasWebsocket": false,
+    "elapsedS": 30,
+    "hasAnswer": true
+   },
+   "seconds": [
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 40,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 42,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 44,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 60,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 90,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 120,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 150,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 170,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 185,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 190,
+     "invalid": 0
+    }
+   ],
+   "expect": true
+  },
+  {
+   "name": "live-thrashing-invalid-second",
+   "kind": "live_thrashing",
+   "options": {
+    "holdMinS": 20,
+    "holdTransitionS": 5,
+    "maxLoadWorkflowPauseS": 0,
+    "sloLatencyMaxS": 2,
+    "hasStream": false,
+    "hasWebsocket": false,
+    "elapsedS": 30,
+    "hasAnswer": true
+   },
+   "seconds": [
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 40,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 42,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 44,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 60,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 90,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 120,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 150,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 170,
+     "invalid": 1
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 185,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 190,
+     "invalid": 0
+    }
+   ],
+   "expect": false
+  },
+  {
+   "name": "live-thrashing-sse-disabled",
+   "kind": "live_thrashing",
+   "options": {
+    "holdMinS": 20,
+    "holdTransitionS": 5,
+    "maxLoadWorkflowPauseS": 0,
+    "sloLatencyMaxS": 2,
+    "hasStream": true,
+    "hasWebsocket": false,
+    "elapsedS": 30,
+    "hasAnswer": true
+   },
+   "seconds": [
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 40,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 42,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 44,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 60,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 90,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 120,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 150,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 170,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 185,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 190,
+     "invalid": 0
+    }
+   ],
+   "expect": false
+  },
+  {
+   "name": "live-thrashing-websocket-disabled",
+   "kind": "live_thrashing",
+   "options": {
+    "holdMinS": 20,
+    "holdTransitionS": 5,
+    "maxLoadWorkflowPauseS": 0,
+    "sloLatencyMaxS": 2,
+    "hasStream": false,
+    "hasWebsocket": true,
+    "elapsedS": 30,
+    "hasAnswer": true
+   },
+   "seconds": [
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 40,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 42,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 44,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 60,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 90,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 120,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 150,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 170,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 185,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 190,
+     "invalid": 0
+    }
+   ],
+   "expect": false
+  },
+  {
+   "name": "live-thrashing-paused-workflow-not-yet",
+   "kind": "live_thrashing",
+   "options": {
+    "holdMinS": 20,
+    "holdTransitionS": 5,
+    "maxLoadWorkflowPauseS": 15,
+    "sloLatencyMaxS": 2,
+    "hasStream": false,
+    "hasWebsocket": false,
+    "elapsedS": 30,
+    "hasAnswer": true
+   },
+   "seconds": [
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 40,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 42,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 44,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 60,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 90,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 120,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 150,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 170,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 185,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 50,
+     "inFlightAvg": 190,
+     "invalid": 0
+    }
+   ],
+   "expect": false
+  },
+  {
+   "name": "live-thrashing-healthy",
+   "kind": "live_thrashing",
+   "options": {
+    "holdMinS": 20,
+    "holdTransitionS": 5,
+    "maxLoadWorkflowPauseS": 0,
+    "sloLatencyMaxS": 2,
+    "hasStream": false,
+    "hasWebsocket": false,
+    "elapsedS": 30,
+    "hasAnswer": true
+   },
+   "seconds": [
+    {
+     "sent": 100,
+     "answered": 95,
+     "inFlightAvg": 40,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 95,
+     "inFlightAvg": 42,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 95,
+     "inFlightAvg": 44,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 95,
+     "inFlightAvg": 45,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 95,
+     "inFlightAvg": 46,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 95,
+     "inFlightAvg": 46,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 95,
+     "inFlightAvg": 47,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 95,
+     "inFlightAvg": 47,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 95,
+     "inFlightAvg": 48,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 95,
+     "inFlightAvg": 48,
+     "invalid": 0
+    }
+   ],
+   "expect": false
+  },
+  {
+   "name": "live-thrashing-no-answers",
+   "kind": "live_thrashing",
+   "options": {
+    "holdMinS": 20,
+    "holdTransitionS": 5,
+    "maxLoadWorkflowPauseS": 0,
+    "sloLatencyMaxS": 2,
+    "hasStream": false,
+    "hasWebsocket": false,
+    "elapsedS": 30,
+    "hasAnswer": false
+   },
+   "seconds": [
+    {
+     "sent": 100,
+     "answered": 0,
+     "inFlightAvg": 40,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 0,
+     "inFlightAvg": 42,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 0,
+     "inFlightAvg": 44,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 0,
+     "inFlightAvg": 60,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 0,
+     "inFlightAvg": 90,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 0,
+     "inFlightAvg": 120,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 0,
+     "inFlightAvg": 150,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 0,
+     "inFlightAvg": 170,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 0,
+     "inFlightAvg": 185,
+     "invalid": 0
+    },
+    {
+     "sent": 100,
+     "answered": 0,
+     "inFlightAvg": 190,
+     "invalid": 0
+    }
+   ],
+   "expect": false
+  }
+ ]
+}

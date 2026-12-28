@@ -1,0 +1,100 @@
+# Составное действие: ставит закреплённую версию CLI, запускает прогон и отдаёт его итог выходами шага.
+name: CapacityLab load test
+description: Run a load test from a LOAD/ folder and judge its result. Every run is charged.
+inputs:
+  folder:
+    description: The LOAD/ folder
+    default: LOAD
+  env:
+    description: An environment of the folder (x-capacitylab-load.environments)
+    default: ""
+  profile:
+    description: A run profile of the folder (x-capacitylab-load.runs)
+    default: release
+  targets:
+    description: Where to send the load, one --target value per line
+    default: ""
+  max-price:
+    description: Refuse a run that costs more, in credits (10) or dollars ($2)
+    default: ""
+  cli-version:
+    description: Version of capacitylab-load
+    default: "0.38.1"
+  fail-on:
+    description: "verdict: any code but 0 fails the job; breakage: only a run that gave no result; never"
+    default: verdict
+outputs:
+  outcome:
+    description: pass, fail, inconclusive, too_few, not_measured, not_delivered or not_run
+    value: ${{ steps.run.outputs.outcome }}
+  exit_code:
+    description: Exit code of capacitylab-load
+    value: ${{ steps.run.outputs.exit_code }}
+  reason:
+    description: Why it ended with this code (capacitylab-load help exit-codes)
+    value: ${{ steps.run.outputs.reason }}
+  run_id:
+    description: The run
+    value: ${{ steps.run.outputs.run_id }}
+  report_url:
+    description: Its report, for the owner of the key
+    value: ${{ steps.run.outputs.report_url }}
+  failed_conditions:
+    description: Conditions the target did not hold, one per line
+    value: ${{ steps.run.outputs.failed_conditions }}
+  p95_ms:
+    description: p95 of the whole run, ms
+    value: ${{ steps.run.outputs.p95_ms }}
+  error_ratio:
+    description: Share of failed requests, 0 to 1
+    value: ${{ steps.run.outputs.error_ratio }}
+  summary_path:
+    description: The JSON summary of the run
+    value: ${{ steps.run.outputs.summary_path }}
+runs:
+  using: composite
+  steps:
+    - name: Install capacitylab-load
+      shell: bash
+      env:
+        CLI_VERSION: ${{ inputs.cli-version }}
+      run: |
+        curl -fsSL https://capacitylab.dev/install.sh | sh -s -- --version "$CLI_VERSION" --dir "$RUNNER_TEMP/capacitylab"
+        echo "$RUNNER_TEMP/capacitylab" >> "$GITHUB_PATH"
+    # exec: отмена задания доходит до CLI, и он останавливает прогон. Итог судит следующий шаг.
+    - name: Load test
+      id: run
+      shell: bash
+      continue-on-error: true
+      env:
+        LOAD_FOLDER: ${{ inputs.folder }}
+        LOAD_ENV: ${{ inputs.env }}
+        LOAD_PROFILE: ${{ inputs.profile }}
+        LOAD_TARGETS: ${{ inputs.targets }}
+        LOAD_MAX_PRICE: ${{ inputs.max-price }}
+      run: |
+        args=(--cloud --tag "$GITHUB_SHA" --wait-for-slot 30m)
+        [ -z "$LOAD_ENV" ] || args+=(--env "$LOAD_ENV")
+        [ -z "$LOAD_PROFILE" ] || args+=(--profile "$LOAD_PROFILE")
+        [ -z "$LOAD_MAX_PRICE" ] || args+=(--max-price "$LOAD_MAX_PRICE")
+        while IFS= read -r target; do [ -z "$target" ] || args+=(--target "$target"); done <<< "$LOAD_TARGETS"
+        out="$RUNNER_TEMP/capacitylab-result"
+        mkdir -p "$out"
+        exec capacitylab-load run "$LOAD_FOLDER" "${args[@]}" \
+          --markdown "$out/report.md" --summary "$out/summary.json" --verdict "$out/verdict.json"
+    - name: Result
+      if: always()
+      shell: bash
+      env:
+        CODE: ${{ steps.run.outputs.exit_code }}
+        FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        report="$RUNNER_TEMP/capacitylab-result/report.md"
+        [ ! -f "$report" ] || cat "$report" >> "$GITHUB_STEP_SUMMARY"
+        code="${CODE:-1}"
+        case "$FAIL_ON:$code" in
+          verdict:*) exit "$code" ;;
+          breakage:0 | breakage:3 | breakage:10 | never:*) exit 0 ;;
+          breakage:*) exit "$code" ;;
+          *) echo "fail-on: verdict, breakage or never" >&2; exit 2 ;;
+        esac

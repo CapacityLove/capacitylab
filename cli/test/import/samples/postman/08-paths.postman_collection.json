@@ -1,0 +1,130 @@
+{
+	"info": {
+		"_postman_id": "5b1c0de0-0000-4000-8000-000000000008",
+		"name": "Пути и поля",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Заказ",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "https://shop.example.com/api/orders/:orderId?expand=items&debug=1&q=a%20b",
+					"protocol": "https",
+					"host": [
+						"shop",
+						"example",
+						"com"
+					],
+					"path": [
+						"api",
+						"orders",
+						":orderId"
+					],
+					"query": [
+						{
+							"key": "expand",
+							"value": "items"
+						},
+						{
+							"key": "debug",
+							"value": "1",
+							"disabled": true
+						},
+						{
+							"key": "q",
+							"value": "a%20b"
+						}
+					],
+					"variable": [
+						{
+							"key": "orderId",
+							"value": "1001"
+						}
+					]
+				},
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "Paths-Token-123",
+							"type": "string"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Корзина",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "https://shop.example.com/cart",
+					"path": [
+						"cart"
+					],
+					"protocol": "https",
+					"host": [
+						"shop",
+						"example",
+						"com"
+					]
+				},
+				"body": {
+					"mode": "urlencoded",
+					"urlencoded": [
+						{
+							"key": "q",
+							"value": "a b+c"
+						},
+						{
+							"key": "city",
+							"value": "Казань"
+						},
+						{
+							"key": "off",
+							"value": "1",
+							"disabled": true
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "GET с телом, которое не уходит",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "https://shop.example.com/api/products",
+					"path": [
+						"api",
+						"products"
+					],
+					"protocol": "https",
+					"host": [
+						"shop",
+						"example",
+						"com"
+					]
+				},
+				"body": {
+					"mode": "raw",
+					"raw": "{\"a\":1}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				}
+			},
+			"response": []
+		}
+	]
+}

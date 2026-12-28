@@ -1,0 +1,197 @@
+{
+	"info": {
+		"_postman_id": "5b1c0de0-0000-4000-8000-000000000012",
+		"name": "Разное",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Вход",
+			"item": [
+				{
+					"name": "Вход",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "https://shop.example.com/api/login",
+							"path": [
+								"api",
+								"login"
+							],
+							"protocol": "https",
+							"host": [
+								"shop",
+								"example",
+								"com"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"password\":\"{{emptyPassword}}\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.globals.set(\"shared\", pm.response.json().token);"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Другое",
+			"item": [
+				{
+					"name": "Чужой токен",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "https://shop.example.com/api/orders",
+							"path": [
+								"api",
+								"orders"
+							],
+							"protocol": "https",
+							"host": [
+								"shop",
+								"example",
+								"com"
+							]
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{shared}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "AWS",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "https://shop.example.com/catalog",
+							"path": [
+								"catalog"
+							],
+							"protocol": "https",
+							"host": [
+								"shop",
+								"example",
+								"com"
+							]
+						},
+						"auth": {
+							"type": "awsv4",
+							"awsv4": [
+								{
+									"key": "accessKey",
+									"value": "AKIAIOSFODNN7EXAMPLE",
+									"type": "string"
+								},
+								{
+									"key": "secretKey",
+									"value": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+									"type": "string"
+								},
+								{
+									"key": "region",
+									"value": "eu-1",
+									"type": "string"
+								},
+								{
+									"key": "service",
+									"value": "s3",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Ключ в адресе",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "https://shop.example.com/catalog",
+							"path": [
+								"catalog"
+							],
+							"protocol": "https",
+							"host": [
+								"shop",
+								"example",
+								"com"
+							]
+						},
+						"auth": {
+							"type": "apikey",
+							"apikey": [
+								{
+									"key": "key",
+									"value": "api_key",
+									"type": "string"
+								},
+								{
+									"key": "value",
+									"value": "Query-Key-778",
+									"type": "string"
+								},
+								{
+									"key": "in",
+									"value": "query",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Без адреса",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{unknownHost}}/catalog",
+							"path": [
+								"catalog"
+							],
+							"host": [
+								"{{unknownHost}}"
+							]
+						}
+					},
+					"response": [],
+					"protocolProfileBehavior": {
+						"disableCookies": true,
+						"followRedirects": true
+					}
+				}
+			]
+		}
+	]
+}

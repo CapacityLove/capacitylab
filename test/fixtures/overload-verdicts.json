@@ -1,0 +1,476 @@
+{
+ "cases": [
+  {
+   "name": "a busy thread hides a slow target",
+   "stage": {
+    "id": "s",
+    "duration_s": 60,
+    "start_rps": 16.666666666666668,
+    "target_rps": 16.666666666666668,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 1500,
+     "p95": 1500,
+     "p99": 1500
+    },
+    "latency_hist": {
+     "scale": 0,
+     "offset": 20,
+     "counts": [
+      1000
+     ]
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "causes": [
+     {
+      "code": "thread",
+      "seconds": 24,
+      "worst": 97
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "p95<800ms",
+     "bounds": [
+      {
+       "metric": "latency",
+       "percentile": 95,
+       "maxMs": 800
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "not_delivered",
+    "conditions": [],
+    "notDelivered": {
+     "invalidSeconds": 24,
+     "seconds": 60,
+     "unsentDispatch": 0,
+     "planned": 1000
+    }
+   },
+   "invalidSeconds": 24
+  },
+  {
+   "name": "late starts do not excuse a slow target",
+   "stage": {
+    "id": "s",
+    "duration_s": 60,
+    "start_rps": 16.666666666666668,
+    "target_rps": 16.666666666666668,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 1500,
+     "p95": 1500,
+     "p99": 1500
+    },
+    "latency_hist": {
+     "scale": 0,
+     "offset": 20,
+     "counts": [
+      1000
+     ]
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "lateness_ms": 20,
+    "causes": [
+     {
+      "code": "dispatch",
+      "seconds": 60,
+      "worst": 20
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "p95<800ms",
+     "bounds": [
+      {
+       "metric": "latency",
+       "percentile": 95,
+       "maxMs": 800
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "fail",
+    "conditions": [
+     {
+      "label": "p95<800ms",
+      "outcome": "fail",
+      "good": 0,
+      "n": 1000,
+      "target": 0.95
+     }
+    ],
+    "notDelivered": {
+     "invalidSeconds": 60,
+     "seconds": 60,
+     "unsentDispatch": 0,
+     "planned": 1000
+    }
+   },
+   "invalidSeconds": 60
+  },
+  {
+   "name": "late starts of a fast target",
+   "stage": {
+    "id": "s",
+    "duration_s": 60,
+    "start_rps": 16.666666666666668,
+    "target_rps": 16.666666666666668,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 3,
+     "p95": 3,
+     "p99": 3
+    },
+    "latency_hist": {
+     "scale": 0,
+     "offset": 11,
+     "counts": [
+      1000
+     ]
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "lateness_ms": 20,
+    "causes": [
+     {
+      "code": "dispatch",
+      "seconds": 60,
+      "worst": 20
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "p95<800ms",
+     "bounds": [
+      {
+       "metric": "latency",
+       "percentile": 95,
+       "maxMs": 800
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "not_delivered",
+    "conditions": [],
+    "notDelivered": {
+     "invalidSeconds": 60,
+     "seconds": 60,
+     "unsentDispatch": 0,
+     "planned": 1000
+    }
+   },
+   "invalidSeconds": 60
+  },
+  {
+   "name": "late starts and a busy CPU",
+   "stage": {
+    "id": "s",
+    "duration_s": 60,
+    "start_rps": 16.666666666666668,
+    "target_rps": 16.666666666666668,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 1500,
+     "p95": 1500,
+     "p99": 1500
+    },
+    "latency_hist": {
+     "scale": 0,
+     "offset": 20,
+     "counts": [
+      1000
+     ]
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "lateness_ms": 20,
+    "causes": [
+     {
+      "code": "dispatch",
+      "seconds": 60,
+      "worst": 20
+     },
+     {
+      "code": "cpu",
+      "seconds": 60,
+      "worst": 95
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "p95<800ms",
+     "bounds": [
+      {
+       "metric": "latency",
+       "percentile": 95,
+       "maxMs": 800
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "not_delivered",
+    "conditions": [],
+    "notDelivered": {
+     "invalidSeconds": 60,
+     "seconds": 60,
+     "unsentDispatch": 0,
+     "planned": 1000
+    }
+   },
+   "invalidSeconds": 60
+  },
+  {
+   "name": "below the plan",
+   "stage": {
+    "id": "s",
+    "duration_s": 60,
+    "start_rps": 16.666666666666668,
+    "target_rps": 16.666666666666668,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 3,
+     "p95": 3,
+     "p99": 3
+    },
+    "latency_hist": {
+     "scale": 0,
+     "offset": 11,
+     "counts": [
+      1000
+     ]
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "causes": [
+     {
+      "code": "below_plan",
+      "seconds": 60,
+      "worst": 94
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "p95<800ms",
+     "bounds": [
+      {
+       "metric": "latency",
+       "percentile": 95,
+       "maxMs": 800
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "not_delivered",
+    "conditions": [],
+    "notDelivered": {
+     "invalidSeconds": 0,
+     "seconds": 60,
+     "unsentDispatch": 0,
+     "planned": 1000
+    }
+   }
+  },
+  {
+   "name": "1 % of the plan out of ports",
+   "stage": {
+    "id": "s",
+    "duration_s": 60,
+    "start_rps": 16.666666666666668,
+    "target_rps": 16.666666666666668,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 3,
+     "p95": 3,
+     "p99": 3
+    },
+    "latency_hist": {
+     "scale": 0,
+     "offset": 11,
+     "counts": [
+      1000
+     ]
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "causes": [
+     {
+      "code": "ports",
+      "seconds": 1,
+      "worst": 1
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "p95<800ms",
+     "bounds": [
+      {
+       "metric": "latency",
+       "percentile": 95,
+       "maxMs": 800
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "pass",
+    "conditions": [
+     {
+      "label": "p95<800ms",
+      "outcome": "pass",
+      "good": 1000,
+      "n": 1000,
+      "target": 0.95
+     }
+    ]
+   }
+  },
+  {
+   "name": "more than 1 % of the plan out of files",
+   "stage": {
+    "id": "s",
+    "duration_s": 60,
+    "start_rps": 16.666666666666668,
+    "target_rps": 16.666666666666668,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 3,
+     "p95": 3,
+     "p99": 3
+    },
+    "latency_hist": {
+     "scale": 0,
+     "offset": 11,
+     "counts": [
+      1000
+     ]
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "causes": [
+     {
+      "code": "files",
+      "seconds": 1,
+      "worst": 1.1
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "p95<800ms",
+     "bounds": [
+      {
+       "metric": "latency",
+       "percentile": 95,
+       "maxMs": 800
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "not_delivered",
+    "conditions": [],
+    "notDelivered": {
+     "invalidSeconds": 0,
+     "seconds": 60,
+     "unsentDispatch": 0,
+     "planned": 1000
+    }
+   }
+  },
+  {
+   "name": "TCP retransmissions only hint",
+   "stage": {
+    "id": "s",
+    "duration_s": 60,
+    "start_rps": 16.666666666666668,
+    "target_rps": 16.666666666666668,
+    "requests": 1000,
+    "failed_rate": 0.0,
+    "business_operations": 1000,
+    "latency_ms": {
+     "med": 3,
+     "p95": 3,
+     "p99": 3
+    },
+    "latency_hist": {
+     "scale": 0,
+     "offset": 11,
+     "counts": [
+      1000
+     ]
+    },
+    "planned": 1000,
+    "unsent_dispatch": 0,
+    "unsent_slot": 0,
+    "causes": [
+     {
+      "code": "network",
+      "seconds": 60,
+      "worst": 5
+     }
+    ]
+   },
+   "conditions": [
+    {
+     "label": "p95<800ms",
+     "bounds": [
+      {
+       "metric": "latency",
+       "percentile": 95,
+       "maxMs": 800
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "outcome": "pass",
+    "conditions": [
+     {
+      "label": "p95<800ms",
+      "outcome": "pass",
+      "good": 1000,
+      "n": 1000,
+      "target": 0.95
+     }
+    ]
+   }
+  }
+ ]
+}

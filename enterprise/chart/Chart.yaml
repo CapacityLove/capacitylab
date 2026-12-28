@@ -1,0 +1,6 @@
+apiVersion: v2
+name: loadgen
+description: One run of the CapacityLab engine split between pods. The values come from `capacitylab-load-enterprise k8s LOAD … --values`.
+type: application
+version: 0.1.0
+kubeVersion: ">=1.29.0-0"

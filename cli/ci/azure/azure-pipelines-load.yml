@@ -1,0 +1,36 @@
+# Load test with CapacityLab. Every run is charged: the pipeline starts by hand or on a release tag, not on every push.
+# CAPACITYLAB_KEY and the secrets {{folder}}/ declares: secret variables of the pipeline. Leave "Make secrets available to
+# builds of forks" off.
+trigger:
+  tags: { include: ["v*"] }
+pr: none
+parameters:
+  - { name: profile, displayName: "A profile of {{folder}}/", type: string, default: release }
+jobs:
+  # A deployment job of an environment with an "Exclusive lock" check: one run against the stand at a time.
+  - deployment: load_test
+    environment: load-test
+    timeoutInMinutes: 120 # longer than the run and the wait for its slot
+    pool: { vmImage: ubuntu-latest }
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+            - checkout: self
+            - bash: curl -fsSL https://capacitylab.dev/install.sh | sh -s -- --version {{version}}
+              displayName: Install capacitylab-load {{version}}
+            # exec: a cancelled job reaches the CLI, and it stops the run.
+            - bash: |
+                exec "$HOME/.local/bin/capacitylab-load" run ./{{folder}} --cloud --profile "$LOAD_PROFILE" \
+                  --tag "$BUILD_SOURCEVERSION" --wait-for-slot 30m \
+                  --markdown capacitylab.md --summary capacitylab.json --junit capacitylab.xml
+              displayName: Load test
+              env:
+                CAPACITYLAB_KEY: $(CAPACITYLAB_KEY)
+                LOAD_PROFILE: ${{ parameters.profile }}
+            - bash: test ! -f capacitylab.md || echo "##vso[task.uploadsummary]$PWD/capacitylab.md"
+              condition: always()
+              displayName: Summary
+            - task: PublishTestResults@2
+              condition: always()
+              inputs: { testResultsFormat: JUnit, testResultsFiles: capacitylab.xml, failTaskOnMissingResultsFile: false }

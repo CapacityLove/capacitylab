@@ -1,0 +1,19 @@
+{
+ "cases": [
+  {
+   "workflow": "buy",
+   "step": "pay",
+   "leaf": "buy_pay_30e2ad0b5b1d5eaf76b437be5b09d72555af1c845f256883233f7ecb44d001cc"
+  },
+  {
+   "workflow": "checkout-workflow-with-a-long-name",
+   "step": "confirm_payment_and_wait_for_receipt",
+   "leaf": "checkout-workflow-wi_confirm_payment_and__2bba5c27d92c9defd145ef38767ec2d0254354c2f0c70524e948ffeda7febcd6"
+  },
+  {
+   "workflow": "exactly-twenty-chars",
+   "step": "a",
+   "leaf": "exactly-twenty-chars_a_be9476e299a9d1b04123c59c54bcf9bdfe1baceb2939404a45595bd5ffb7d04a"
+  }
+ ]
+}

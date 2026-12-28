@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=https://capacitylab.dev/schemas/load-folder/1/arazzo.json
+arazzo: "1.1.0"
+info:
+  title: "{{app}} load scenario"
+  version: "1"
+sourceDescriptions:
+  - name: "target"
+    url: "./openapi.yaml"
+    type: "openapi"
+workflows:
+  - workflowId: "browse"
+    summary: "Open home page"
+    steps:
+      - stepId: "home"
+        operationPath: "{$sourceDescriptions.target.url}#/paths/~1/get"
+        successCriteria:
+          - condition: "$statusCode == 200"
+x-capacitylab-load:
+  schema: "capacitylab.workload-arazzo/1"
+  model:
+    kind: "open"
+    nominalRate: 10
+  mix:
+    browse: 100
+  objective:
+    kind: "none"
+  units:
+    browse:
+      one: "visit"
+      many: "visits"
+  correlation:
+    loadRunIdHeader: "x-capacitylab-load-run-id"
+    profile: "capacitylab_target_telemetry"
+    traceContext: "w3c"
+  # Where a cloud run's load comes from (the generator's region): fra Frankfurt, iad Virginia,
+  # sin Singapore, ... There is no default: uncomment and set the one nearest to the users of the
+  # system (ask your user where they are). The list: https://capacitylab.dev/docs/access.md#regions
+  # region: "fra"
+  # Load from several places at once, split by weight (instead of region):
+  # regions: { fra: 60, iad: 30, sin: 10 }
+  # Runs of the testing program, kept with the scenario: capacitylab-load run ./LOAD --profile search ...
+  # Add confirm / soak / release once the search found the limit (see the Next step the CLI prints).
+  runs:
+    search:
+      start: 5
+      stages: "5:10s,5:60s,10:10s,10:60s,20:10s,20:60s,40:10s,40:60s"
+      stop:
+        when:
+          - p95: 800ms
+            errors: 5%

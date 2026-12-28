@@ -1,0 +1,3901 @@
+{
+  "cases": [
+    {
+      "name": "no SLO: healthy stage passes",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            600
+          ]
+        }
+      },
+      "expect": {
+        "outcome": "pass",
+        "conditions": []
+      }
+    },
+    {
+      "name": "no SLO: 1% errors fail",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0.01,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            600
+          ]
+        }
+      },
+      "expect": {
+        "outcome": "fail",
+        "conditions": []
+      }
+    },
+    {
+      "name": "no SLO: 568 of 600 planned with slack of 2 passes",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 568,
+        "business_operations": 568,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            568
+          ]
+        }
+      },
+      "expect": {
+        "outcome": "pass",
+        "conditions": []
+      }
+    },
+    {
+      "name": "no SLO: 567 of 600 planned fails",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 567,
+        "business_operations": 567,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            567
+          ]
+        }
+      },
+      "expect": {
+        "outcome": "fail",
+        "conditions": []
+      }
+    },
+    {
+      "name": "no SLO: stage cut at 30 s plans 300",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 290,
+        "business_operations": 290,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            290
+          ]
+        }
+      },
+      "elapsed": 30,
+      "expect": {
+        "outcome": "pass",
+        "conditions": []
+      }
+    },
+    {
+      "name": "no SLO: half the plan (share 0.5) plans 300",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 290,
+        "business_operations": 290,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            290
+          ]
+        },
+        "share": 0.5
+      },
+      "expect": {
+        "outcome": "pass",
+        "conditions": []
+      }
+    },
+    {
+      "name": "no SLO: ramp 0 to 20 it/s plans 600",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 0,
+        "target_rps": 20,
+        "requests": 568,
+        "business_operations": 568,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            568
+          ]
+        }
+      },
+      "expect": {
+        "outcome": "pass",
+        "conditions": []
+      }
+    },
+    {
+      "name": "no SLO: elapsed 0 plans nothing, so the old rule passes",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 0,
+        "business_operations": 0,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        }
+      },
+      "elapsed": 0,
+      "expect": {
+        "outcome": "pass",
+        "conditions": []
+      }
+    },
+    {
+      "name": "no SLO: no responses fail",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 0,
+        "business_operations": 0,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        }
+      },
+      "expect": {
+        "outcome": "fail",
+        "conditions": []
+      }
+    },
+    {
+      "name": "SLO for workflows only is not judged here",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            600
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "iteration p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }],
+          "workflows": [
+            "checkout"
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": []
+      }
+    },
+    {
+      "name": "no responses, empty histogram: too few",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 0,
+        "business_operations": 0,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 0,
+          "counts": []
+        }
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "too_few",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms",
+            "outcome": "too_few",
+            "good": 0,
+            "n": 0,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "no responses, no histogram: SLO unmeasured",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 0,
+        "business_operations": 0,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        }
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "unmeasured",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms",
+            "outcome": "unmeasured",
+            "good": 0,
+            "n": 0,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "all errors fail the error SLO",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 1,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            600
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "errors < 1%", "bounds": [],
+          "errorRatio": 0.01
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "errors < 1%",
+            "outcome": "fail",
+            "good": 0,
+            "n": 600,
+            "target": 0.99
+          }
+        ]
+      }
+    },
+    {
+      "name": "no requests: error SLO too few",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 0,
+        "business_operations": 0,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        }
+      },
+      "conditions": [
+        {
+          "label": "errors < 1%", "bounds": [],
+          "errorRatio": 0.01
+        }
+      ],
+      "expect": {
+        "outcome": "too_few",
+        "conditions": [
+          {
+            "label": "errors < 1%",
+            "outcome": "too_few",
+            "good": 0,
+            "n": 0,
+            "target": 0.99
+          }
+        ]
+      }
+    },
+    {
+      "name": "p95 and errors<1%: 350 clean answers are too few for the error share (run 5a2ac063)",
+      "stage": {
+        "id": "s1",
+        "duration_s": 35,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 350,
+        "business_operations": 350,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 23,
+          "p95": 23,
+          "p99": 23
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 14,
+          "counts": [
+            350
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "SLO",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }],
+          "errorRatio": 0.01
+        }
+      ],
+      "expect": {
+        "outcome": "too_few",
+        "conditions": [
+          {
+            "label": "SLO",
+            "outcome": "pass",
+            "good": 350,
+            "n": 350,
+            "target": 0.95
+          },
+          {
+            "label": "SLO",
+            "outcome": "too_few",
+            "good": 350,
+            "n": 350,
+            "target": 0.99
+          }
+        ]
+      }
+    },
+    {
+      "name": "p95 and errors<1%: 381 clean answers pass the error share",
+      "stage": {
+        "id": "s1",
+        "duration_s": 38.1,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 381,
+        "business_operations": 381,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 23,
+          "p95": 23,
+          "p99": 23
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 14,
+          "counts": [
+            381
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "SLO",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }],
+          "errorRatio": 0.01
+        }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "SLO",
+            "outcome": "pass",
+            "good": 381,
+            "n": 381,
+            "target": 0.95
+          },
+          {
+            "label": "SLO",
+            "outcome": "pass",
+            "good": 381,
+            "n": 381,
+            "target": 0.99
+          }
+        ]
+      }
+    },
+    {
+      "name": "p95: 590 of 600 under the bound passes",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 2000
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            590,
+            0,
+            0,
+            0,
+            10
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms",
+            "outcome": "pass",
+            "good": 590,
+            "n": 600,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "p95: exactly 95% under the bound is inconclusive",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 2000
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            570,
+            0,
+            0,
+            0,
+            30
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "inconclusive",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms",
+            "outcome": "inconclusive",
+            "good": 570,
+            "n": 600,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "p95: 500 of 600 under the bound fails",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 2000,
+          "p99": 2000
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            500,
+            0,
+            0,
+            0,
+            100
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms",
+            "outcome": "fail",
+            "good": 500,
+            "n": 600,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "p95: 72 clean answers are too few",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 72,
+        "business_operations": 72,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            72
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "too_few",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms",
+            "outcome": "too_few",
+            "good": 72,
+            "n": 72,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "p95: 73 clean answers pass",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 73,
+        "business_operations": 73,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            73
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms",
+            "outcome": "pass",
+            "good": 73,
+            "n": 73,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "p99: 380 clean answers are too few",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 380,
+        "business_operations": 380,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            380
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "p99 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 99, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "too_few",
+        "conditions": [
+          {
+            "label": "p99 < 800 ms",
+            "outcome": "too_few",
+            "good": 380,
+            "n": 380,
+            "target": 0.99
+          }
+        ]
+      }
+    },
+    {
+      "name": "p99: 381 clean answers pass",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 381,
+        "business_operations": 381,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            381
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "p99 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 99, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "p99 < 800 ms",
+            "outcome": "pass",
+            "good": 381,
+            "n": 381,
+            "target": 0.99
+          }
+        ]
+      }
+    },
+    {
+      "name": "p50: 4 clean answers pass",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 4,
+        "business_operations": 4,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            4
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "p50 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 50, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "p50 < 800 ms",
+            "outcome": "pass",
+            "good": 4,
+            "n": 4,
+            "target": 0.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "zero-time answers count as under the bound",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 100,
+        "business_operations": 100,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 0,
+          "counts": [],
+          "zero": 100
+        }
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms",
+            "outcome": "pass",
+            "good": 100,
+            "n": 100,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "bucket across the bound counts its log share, rounded down",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 400,
+        "business_operations": 400,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            300,
+            0,
+            0,
+            100
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms",
+            "outcome": "fail",
+            "good": 360,
+            "n": 400,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "scale 7: bound inside a bucket next to 800 ms",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 7,
+          "offset": 2509,
+          "counts": [
+            560,
+            30,
+            10
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "inconclusive",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms",
+            "outcome": "inconclusive",
+            "good": 561,
+            "n": 600,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "scale 7: zero-time answers and a sub-ms bound inside a bucket",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 115,
+        "business_operations": 115,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 7,
+          "offset": 1146,
+          "counts": [
+            40,
+            30,
+            20
+          ],
+          "zero": 25
+        }
+      },
+      "conditions": [
+        {
+          "label": "p50 < 0.5 ms",
+          "bounds": [{ "metric": "latency", "percentile": 50, "maxMs": 0.5 }]
+        }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "p50 < 0.5 ms",
+            "outcome": "pass",
+            "good": 83,
+            "n": 115,
+            "target": 0.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "scale 7: negative offset, sub-µs buckets under a 1 µs bound",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 125,
+        "business_operations": 125,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 7,
+          "offset": -2,
+          "counts": [
+            40,
+            30,
+            20,
+            10
+          ],
+          "zero": 25
+        }
+      },
+      "conditions": [
+        {
+          "label": "p50 < 0.001 ms",
+          "bounds": [{ "metric": "latency", "percentile": 50, "maxMs": 0.001 }]
+        }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "p50 < 0.001 ms",
+            "outcome": "pass",
+            "good": 95,
+            "n": 125,
+            "target": 0.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "scale 0: offset below zero, bound inside bucket 1",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 100,
+        "business_operations": 100,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": -1,
+          "counts": [
+            10,
+            20,
+            70
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "p50 < 0.003 ms",
+          "bounds": [{ "metric": "latency", "percentile": 50, "maxMs": 0.003 }]
+        }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "p50 < 0.003 ms",
+            "outcome": "pass",
+            "good": 70,
+            "n": 100,
+            "target": 0.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "no histogram: p95 under the bound passes",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        }
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms",
+            "outcome": "pass",
+            "good": 600,
+            "n": 600,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "no histogram: p95 over the bound fails",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 2000,
+          "p99": 2000
+        }
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms",
+            "outcome": "fail",
+            "good": 0,
+            "n": 600,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "no histogram: 50 requests are too few",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 50,
+        "business_operations": 50,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        }
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "too_few",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms",
+            "outcome": "too_few",
+            "good": 50,
+            "n": 50,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "no histogram: p90 has no percentile to read, unmeasured",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        }
+      },
+      "conditions": [
+        {
+          "label": "p90 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 90, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "unmeasured",
+        "conditions": [
+          {
+            "label": "p90 < 800 ms",
+            "outcome": "unmeasured",
+            "good": 0,
+            "n": 0,
+            "target": 0.9
+          }
+        ]
+      }
+    },
+    {
+      "name": "unsent_slot 20 turns a pass into inconclusive",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 2000
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            590,
+            0,
+            0,
+            0,
+            10
+          ]
+        },
+        "unsent_slot": 20,
+        "planned": 620,
+        "unsent_dispatch": 0
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "inconclusive",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms",
+            "outcome": "inconclusive",
+            "good": 590,
+            "n": 620,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "unsent_slot 200 turns it into a fail",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 2000
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            590,
+            0,
+            0,
+            0,
+            10
+          ]
+        },
+        "unsent_slot": 200,
+        "planned": 800,
+        "unsent_dispatch": 0
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms",
+            "outcome": "fail",
+            "good": 590,
+            "n": 800,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "unsent_slot does not count as errors",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            600
+          ]
+        },
+        "unsent_slot": 200,
+        "planned": 800,
+        "unsent_dispatch": 0
+      },
+      "conditions": [
+        {
+          "label": "errors < 1%", "bounds": [],
+          "errorRatio": 0.01
+        }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "errors < 1%",
+            "outcome": "pass",
+            "good": 600,
+            "n": 600,
+            "target": 0.99
+          }
+        ]
+      }
+    },
+    {
+      "name": "unsent_slot goes to the first step (intended) only",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "unsent_slot": 20,
+        "planned": 620,
+        "unsent_dispatch": 0,
+        "steps": [
+          {
+            "operation": "login",
+            "requests": 600,
+            "failed": 0,
+            "latency_ms": {
+              "med": 100,
+              "p95": 100
+            },
+            "intended_hist": {
+              "scale": 0,
+              "offset": 16,
+              "counts": [
+                590,
+                0,
+                0,
+                0,
+                10
+              ]
+            },
+            "latency_hist": {
+              "scale": 0,
+              "offset": 16,
+              "counts": [
+                590,
+                0,
+                0,
+                0,
+                10
+              ]
+            }
+          },
+          {
+            "operation": "search",
+            "requests": 600,
+            "failed": 0,
+            "latency_ms": {
+              "med": 100,
+              "p95": 100
+            },
+            "latency_hist": {
+              "scale": 0,
+              "offset": 16,
+              "counts": [
+                590,
+                0,
+                0,
+                0,
+                10
+              ]
+            }
+          },
+          {
+            "operation": "logout",
+            "requests": 600,
+            "failed": 0,
+            "latency_ms": {
+              "med": 100,
+              "p95": 100
+            },
+            "latency_hist": {
+              "scale": 0,
+              "offset": 16,
+              "counts": [
+                600
+              ]
+            }
+          }
+        ]
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }],
+          "operations": [
+            "login",
+            "search"
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "inconclusive",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms (login)",
+            "outcome": "inconclusive",
+            "good": 590,
+            "n": 620,
+            "target": 0.95
+          },
+          {
+            "label": "p95 < 800 ms (search)",
+            "outcome": "pass",
+            "good": 590,
+            "n": 600,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "step error SLO counts failed per step",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "steps": [
+          {
+            "operation": "login",
+            "requests": 600,
+            "failed": 30,
+            "latency_ms": {
+              "med": 100,
+              "p95": 100
+            }
+          },
+          {
+            "operation": "search",
+            "requests": 600,
+            "failed": 0,
+            "latency_ms": {
+              "med": 100,
+              "p95": 100
+            }
+          }
+        ]
+      },
+      "conditions": [
+        {
+          "label": "errors < 1%", "bounds": [],
+          "errorRatio": 0.01,
+          "operations": [
+            "login",
+            "search"
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "errors < 1% (login)",
+            "outcome": "fail",
+            "good": 570,
+            "n": 600,
+            "target": 0.99
+          },
+          {
+            "label": "errors < 1% (search)",
+            "outcome": "pass",
+            "good": 600,
+            "n": 600,
+            "target": 0.99
+          }
+        ]
+      }
+    },
+    {
+      "name": "step without a histogram: unmeasured, not pass",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "steps": [
+          {
+            "operation": "login",
+            "requests": 600,
+            "failed": 0,
+            "latency_ms": {
+              "med": 100,
+              "p95": 100
+            }
+          }
+        ]
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }],
+          "operations": [
+            "login"
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "unmeasured",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms (login)",
+            "outcome": "unmeasured",
+            "good": 0,
+            "n": 0,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "unsent_dispatch exactly 1% of planned is delivered",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 594,
+        "business_operations": 594,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 2000
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            584,
+            0,
+            0,
+            0,
+            10
+          ]
+        },
+        "planned": 600,
+        "unsent_dispatch": 6,
+        "unsent_slot": 0
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms",
+            "outcome": "pass",
+            "good": 584,
+            "n": 594,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "unsent_dispatch above 1% of planned: generator did not deliver",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 593,
+        "business_operations": 593,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 2000
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            583,
+            0,
+            0,
+            0,
+            10
+          ]
+        },
+        "planned": 600,
+        "unsent_dispatch": 7,
+        "unsent_slot": 0
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "not_delivered",
+        "conditions": [],
+        "notDelivered": {
+          "invalidSeconds": 0,
+          "seconds": 60,
+          "unsentDispatch": 7,
+          "planned": 600
+        }
+      }
+    },
+    {
+      "name": "unsent_dispatch without planned uses the rate plan",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 2000
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            590,
+            0,
+            0,
+            0,
+            10
+          ]
+        },
+        "unsent_dispatch": 7
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "not_delivered",
+        "conditions": [],
+        "notDelivered": {
+          "invalidSeconds": 0,
+          "seconds": 60,
+          "unsentDispatch": 7,
+          "planned": 600
+        }
+      }
+    },
+    {
+      "name": "invalid seconds exactly 5% are delivered",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 2000
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            590,
+            0,
+            0,
+            0,
+            10
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "invalidSeconds": 3,
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms",
+            "outcome": "pass",
+            "good": 590,
+            "n": 600,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "invalid seconds above 5%: generator did not deliver",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 2000
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            590,
+            0,
+            0,
+            0,
+            10
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "invalidSeconds": 4,
+      "expect": {
+        "outcome": "not_delivered",
+        "conditions": [],
+        "notDelivered": {
+          "invalidSeconds": 4,
+          "seconds": 60,
+          "unsentDispatch": 0,
+          "planned": 600
+        }
+      }
+    },
+    {
+      "name": "not delivered comes before a failing SLO",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 2000,
+          "p99": 2000
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            300,
+            0,
+            0,
+            0,
+            300
+          ]
+        },
+        "planned": 700,
+        "unsent_dispatch": 100,
+        "unsent_slot": 0
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        },
+        {
+          "label": "errors < 1%", "bounds": [],
+          "errorRatio": 0.01
+        }
+      ],
+      "invalidSeconds": 10,
+      "expect": {
+        "outcome": "not_delivered",
+        "conditions": [],
+        "notDelivered": {
+          "invalidSeconds": 10,
+          "seconds": 60,
+          "unsentDispatch": 100,
+          "planned": 700
+        }
+      }
+    },
+    {
+      "name": "invalid seconds of a cut stage count against its elapsed seconds",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 300,
+        "business_operations": 300,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 2000
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            290,
+            0,
+            0,
+            0,
+            10
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "elapsed": 30,
+      "invalidSeconds": 3,
+      "expect": {
+        "outcome": "not_delivered",
+        "conditions": [],
+        "notDelivered": {
+          "invalidSeconds": 3,
+          "seconds": 30,
+          "unsentDispatch": 0,
+          "planned": 300
+        }
+      }
+    },
+    {
+      "name": "unsent_slot alone never makes the generator undelivered",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 100,
+        "business_operations": 100,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            100
+          ]
+        },
+        "planned": 700,
+        "unsent_dispatch": 0,
+        "unsent_slot": 600
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms",
+            "outcome": "fail",
+            "good": 100,
+            "n": 700,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "latency and errors in one condition give two verdicts",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0.05,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 2000
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            590,
+            0,
+            0,
+            0,
+            10
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms, errors < 1%",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }],
+          "errorRatio": 0.01
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms, errors < 1%",
+            "outcome": "pass",
+            "good": 590,
+            "n": 600,
+            "target": 0.95
+          },
+          {
+            "label": "p95 < 800 ms, errors < 1%",
+            "outcome": "fail",
+            "good": 570,
+            "n": 600,
+            "target": 0.99
+          }
+        ]
+      }
+    },
+    {
+      "name": "inconclusive is not hidden by too few",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 200,
+        "business_operations": 200,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 2000
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            190,
+            0,
+            0,
+            0,
+            10
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        },
+        {
+          "label": "p99 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 99, "maxMs": 800 }]
+        }
+      ],
+      "expect": {
+        "outcome": "inconclusive",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms",
+            "outcome": "inconclusive",
+            "good": 190,
+            "n": 200,
+            "target": 0.95
+          },
+          {
+            "label": "p99 < 800 ms",
+            "outcome": "too_few",
+            "good": 190,
+            "n": 200,
+            "target": 0.99
+          }
+        ]
+      }
+    },
+    {
+      "name": "fail beats inconclusive",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0.05,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 2000
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            570,
+            0,
+            0,
+            0,
+            30
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        },
+        {
+          "label": "errors < 1%", "bounds": [],
+          "errorRatio": 0.01
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms",
+            "outcome": "inconclusive",
+            "good": 570,
+            "n": 600,
+            "target": 0.95
+          },
+          {
+            "label": "errors < 1%",
+            "outcome": "fail",
+            "good": 570,
+            "n": 600,
+            "target": 0.99
+          }
+        ]
+      }
+    },
+    {
+      "name": "2 invalid seconds of 10 are noise: delivered",
+      "stage": {
+        "id": "s1",
+        "duration_s": 10,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 100,
+        "business_operations": 100,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 2000
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            100
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "invalidSeconds": 2,
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms",
+            "outcome": "pass",
+            "good": 100,
+            "n": 100,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "3 invalid seconds of 10: generator did not deliver",
+      "stage": {
+        "id": "s1",
+        "duration_s": 10,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 100,
+        "business_operations": 100,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 2000
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            100
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "invalidSeconds": 3,
+      "expect": {
+        "outcome": "not_delivered",
+        "conditions": [],
+        "notDelivered": {
+          "invalidSeconds": 3,
+          "seconds": 10,
+          "unsentDispatch": 0,
+          "planned": 100
+        }
+      }
+    },
+    {
+      "name": "saturated target: SLO fail beats not delivered when latency exceeds the generator's lateness",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 2000,
+          "p99": 2000
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            300,
+            0,
+            0,
+            0,
+            300
+          ]
+        },
+        "lateness_ms": 10
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        },
+        {
+          "label": "errors < 1%", "bounds": [],
+          "errorRatio": 0.01
+        }
+      ],
+      "invalidSeconds": 30,
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "p95 < 800 ms",
+            "outcome": "fail",
+            "good": 300,
+            "n": 600,
+            "target": 0.95
+          },
+          {
+            "label": "errors < 1%",
+            "outcome": "pass",
+            "good": 600,
+            "n": 600,
+            "target": 0.99
+          }
+        ],
+        "notDelivered": {
+          "invalidSeconds": 30,
+          "seconds": 60,
+          "unsentDispatch": 0,
+          "planned": 600
+        }
+      }
+    },
+    {
+      "name": "ticks without a slot do not make the target the bottleneck: stays not delivered",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 20,
+        "target_rps": 20,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            600
+          ]
+        },
+        "lateness_ms": 10,
+        "planned": 1200,
+        "unsent_slot": 600,
+        "unsent_dispatch": 0
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "invalidSeconds": 30,
+      "expect": {
+        "outcome": "not_delivered",
+        "conditions": [],
+        "notDelivered": {
+          "invalidSeconds": 30,
+          "seconds": 60,
+          "unsentDispatch": 0,
+          "planned": 1200
+        }
+      }
+    },
+    {
+      "name": "generator later than the latency excess: not delivered",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 2000,
+          "p99": 2000
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            300,
+            0,
+            0,
+            0,
+            300
+          ]
+        },
+        "lateness_ms": 2000
+      },
+      "conditions": [
+        {
+          "label": "p95 < 800 ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        }
+      ],
+      "invalidSeconds": 30,
+      "expect": {
+        "outcome": "not_delivered",
+        "conditions": [],
+        "notDelivered": {
+          "invalidSeconds": 30,
+          "seconds": 60,
+          "unsentDispatch": 0,
+          "planned": 600
+        }
+      }
+    },
+    {
+      "name": "lateness does not turn an error SLO into a fail",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0.5,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 2000
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            600
+          ]
+        },
+        "lateness_ms": 10
+      },
+      "conditions": [
+        {
+          "label": "errors < 1%", "bounds": [],
+          "errorRatio": 0.01
+        }
+      ],
+      "invalidSeconds": 30,
+      "expect": {
+        "outcome": "not_delivered",
+        "conditions": [],
+        "notDelivered": {
+          "invalidSeconds": 30,
+          "seconds": 60,
+          "unsentDispatch": 0,
+          "planned": 600
+        }
+      }
+    },
+    {
+      "name": "reply_p95: fast move replies pass",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            600
+          ]
+        },
+        "websocket": {
+          "sessions": 100,
+          "dropped": 0,
+          "messages": 500,
+          "connect_ms": {
+            "med": 10,
+            "p95": 10,
+            "p99": 10
+          },
+          "reply_ms": {
+            "med": 100,
+            "p95": 100,
+            "p99": 100
+          },
+          "session_ms": {
+            "avg": 1000,
+            "med": 1000,
+            "p95": 1000
+          },
+          "reply_hist": {
+            "scale": 0,
+            "offset": 16,
+            "counts": [
+              400
+            ]
+          }
+        }
+      },
+      "conditions": [
+        {
+          "label": "reply_p95<300ms",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 300 }]
+        }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "reply_p95<300ms",
+            "outcome": "pass",
+            "good": 400,
+            "n": 400,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "reply_p95: 450 ms move replies fail (a gate on move replies)",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            600
+          ]
+        },
+        "websocket": {
+          "sessions": 100,
+          "dropped": 0,
+          "messages": 500,
+          "connect_ms": {
+            "med": 10,
+            "p95": 10,
+            "p99": 10
+          },
+          "reply_ms": {
+            "med": 100,
+            "p95": 100,
+            "p99": 100
+          },
+          "session_ms": {
+            "avg": 1000,
+            "med": 1000,
+            "p95": 1000
+          },
+          "reply_hist": {
+            "scale": 0,
+            "offset": 18,
+            "counts": [
+              400
+            ]
+          }
+        }
+      },
+      "conditions": [
+        {
+          "label": "reply_p95<300ms",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 300 }]
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "reply_p95<300ms",
+            "outcome": "fail",
+            "good": 77,
+            "n": 400,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "reply_p95: unanswered moves are replies over the objective",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 10,
+        "target_rps": 10,
+        "requests": 600,
+        "business_operations": 600,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 100,
+          "p95": 100,
+          "p99": 100
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            600
+          ]
+        },
+        "websocket": {
+          "sessions": 100,
+          "dropped": 0,
+          "messages": 500,
+          "connect_ms": {
+            "med": 10,
+            "p95": 10,
+            "p99": 10
+          },
+          "reply_ms": {
+            "med": 100,
+            "p95": 100,
+            "p99": 100
+          },
+          "session_ms": {
+            "avg": 1000,
+            "med": 1000,
+            "p95": 1000
+          },
+          "reply_hist": {
+            "scale": 0,
+            "offset": 16,
+            "counts": [
+              200
+            ]
+          },
+          "answer_unanswered": 200
+        }
+      },
+      "conditions": [
+        {
+          "label": "reply_p95<300ms",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 300 }]
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "reply_p95<300ms",
+            "outcome": "fail",
+            "good": 200,
+            "n": 400,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "first_event_p95 passes on fast streams with no_first_event 0",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 5,
+        "target_rps": 5,
+        "requests": 200,
+        "business_operations": 200,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 5000,
+          "p95": 8000,
+          "p99": 10000
+        },
+        "stream": {
+          "requests": 200,
+          "events": 4000,
+          "output_tokens": 4000,
+          "first_event_ms": {
+            "med": 100,
+            "p95": 120,
+            "p99": 130
+          },
+          "first_event_hist": {
+            "scale": 0,
+            "offset": 16,
+            "counts": [
+              200
+            ]
+          },
+          "no_first_event": 0,
+          "duration_ms": {
+            "avg": 5000,
+            "med": 5000,
+            "p95": 8000
+          }
+        }
+      },
+      "conditions": [
+        {
+          "label": "first_event_p95<2s",
+          "bounds": [{ "metric": "first_event", "percentile": 95, "maxMs": 2000 }]
+        }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "first_event_p95<2s",
+            "outcome": "pass",
+            "good": 200,
+            "n": 200,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "first_event_p95 fails when streams end without output (no_first_event)",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 5,
+        "target_rps": 5,
+        "requests": 100,
+        "business_operations": 100,
+        "failed_rate": 0.2,
+        "latency_ms": {
+          "med": 5000,
+          "p95": 8000,
+          "p99": 10000
+        },
+        "stream": {
+          "requests": 100,
+          "events": 1600,
+          "output_tokens": 1600,
+          "first_event_ms": {
+            "med": 100,
+            "p95": 120,
+            "p99": 130
+          },
+          "first_event_hist": {
+            "scale": 0,
+            "offset": 16,
+            "counts": [
+              80
+            ]
+          },
+          "no_first_event": 20,
+          "duration_ms": {
+            "avg": 5000,
+            "med": 5000,
+            "p95": 8000
+          }
+        }
+      },
+      "conditions": [
+        {
+          "label": "first_event_p95<2s",
+          "bounds": [{ "metric": "first_event", "percentile": 95, "maxMs": 2000 }]
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "first_event_p95<2s",
+            "outcome": "fail",
+            "good": 80,
+            "n": 100,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "first_event_p95 counts unsent_slot as violations",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 5,
+        "target_rps": 5,
+        "requests": 200,
+        "business_operations": 200,
+        "failed_rate": 0,
+        "unsent_slot": 50,
+        "latency_ms": {
+          "med": 5000,
+          "p95": 8000,
+          "p99": 10000
+        },
+        "stream": {
+          "requests": 200,
+          "events": 4000,
+          "output_tokens": 4000,
+          "first_event_ms": {
+            "med": 100,
+            "p95": 120,
+            "p99": 130
+          },
+          "first_event_hist": {
+            "scale": 0,
+            "offset": 16,
+            "counts": [
+              200
+            ]
+          },
+          "no_first_event": 0,
+          "duration_ms": {
+            "avg": 5000,
+            "med": 5000,
+            "p95": 8000
+          }
+        }
+      },
+      "conditions": [
+        {
+          "label": "first_event_p95<2s",
+          "bounds": [{ "metric": "first_event", "percentile": 95, "maxMs": 2000 }]
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "first_event_p95<2s",
+            "outcome": "fail",
+            "good": 200,
+            "n": 250,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "first_event_p95 is too_few with empty histogram and no_first_event 0",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 5,
+        "target_rps": 5,
+        "requests": 0,
+        "business_operations": 0,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 0,
+          "p95": 0,
+          "p99": 0
+        },
+        "stream": {
+          "requests": 0,
+          "events": 0,
+          "output_tokens": 0,
+          "first_event_ms": {
+            "med": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "no_first_event": 0,
+          "duration_ms": {
+            "avg": 0,
+            "med": 0,
+            "p95": 0
+          }
+        }
+      },
+      "conditions": [
+        {
+          "label": "first_event_p95<2s",
+          "bounds": [{ "metric": "first_event", "percentile": 95, "maxMs": 2000 }]
+        }
+      ],
+      "expect": {
+        "outcome": "too_few",
+        "conditions": [
+          {
+            "label": "first_event_p95<2s",
+            "outcome": "too_few",
+            "good": 0,
+            "n": 0,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "first_event_p95 fails when all streams hang (empty histogram, no_first_event 100)",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 5,
+        "target_rps": 5,
+        "requests": 0,
+        "business_operations": 0,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 0,
+          "p95": 0,
+          "p99": 0
+        },
+        "stream": {
+          "requests": 0,
+          "events": 0,
+          "output_tokens": 0,
+          "first_event_ms": {
+            "med": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "no_first_event": 100,
+          "duration_ms": {
+            "avg": 0,
+            "med": 0,
+            "p95": 0
+          }
+        }
+      },
+      "conditions": [
+        {
+          "label": "first_event_p95<2s",
+          "bounds": [{ "metric": "first_event", "percentile": 95, "maxMs": 2000 }]
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "first_event_p95<2s",
+            "outcome": "fail",
+            "good": 0,
+            "n": 100,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "first_event_p95 is unmeasured without first_event_hist and no_first_event",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 5,
+        "target_rps": 5,
+        "requests": 300,
+        "business_operations": 300,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 5000,
+          "p95": 8000,
+          "p99": 10000
+        },
+        "stream": {
+          "requests": 300,
+          "events": 6000,
+          "output_tokens": 6000,
+          "first_event_ms": {
+            "med": 5000,
+            "p95": 6000,
+            "p99": 7000
+          },
+          "duration_ms": {
+            "avg": 5000,
+            "med": 5000,
+            "p95": 8000
+          }
+        }
+      },
+      "conditions": [
+        {
+          "label": "first_event_p95<2s",
+          "bounds": [{ "metric": "first_event", "percentile": 95, "maxMs": 2000 }]
+        }
+      ],
+      "expect": {
+        "outcome": "unmeasured",
+        "conditions": [
+          {
+            "label": "first_event_p95<2s",
+            "outcome": "unmeasured",
+            "good": 0,
+            "n": 0,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "first_event_p95 per operations: suggest passes, chat fails, unsent_slot only on first step",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 5,
+        "target_rps": 5,
+        "requests": 400,
+        "business_operations": 200,
+        "failed_rate": 0,
+        "unsent_slot": 10,
+        "latency_ms": {
+          "med": 3000,
+          "p95": 8000,
+          "p99": 10000
+        },
+        "steps": [
+          {
+            "operation": "suggest",
+            "requests": 200,
+            "failed": 0,
+            "latency_ms": {
+              "med": 1000,
+              "p95": 1500
+            },
+            "intended_hist": {
+              "scale": 0,
+              "offset": 19,
+              "counts": [
+                200
+              ]
+            },
+            "stream": {
+              "requests": 200,
+              "events": 1000,
+              "output_tokens": 1000,
+              "first_event_ms": {
+                "med": 100,
+                "p95": 120,
+                "p99": 130
+              },
+              "first_event_hist": {
+                "scale": 0,
+                "offset": 16,
+                "counts": [
+                  200
+                ]
+              },
+              "no_first_event": 0,
+              "duration_ms": {
+                "avg": 1000,
+                "med": 1000,
+                "p95": 1500
+              }
+            }
+          },
+          {
+            "operation": "chat",
+            "requests": 200,
+            "failed": 0,
+            "latency_ms": {
+              "med": 6000,
+              "p95": 8000
+            },
+            "stream": {
+              "requests": 200,
+              "events": 4000,
+              "output_tokens": 4000,
+              "first_event_ms": {
+                "med": 2500,
+                "p95": 3000,
+                "p99": 3500
+              },
+              "first_event_hist": {
+                "scale": 0,
+                "offset": 21,
+                "counts": [
+                  200
+                ]
+              },
+              "no_first_event": 0,
+              "duration_ms": {
+                "avg": 6000,
+                "med": 6000,
+                "p95": 8000
+              }
+            }
+          }
+        ]
+      },
+      "conditions": [
+        {
+          "label": "suggest",
+          "bounds": [{ "metric": "first_event", "percentile": 95, "maxMs": 500 }],
+          "operations": [
+            "suggest"
+          ]
+        },
+        {
+          "label": "chat",
+          "bounds": [{ "metric": "first_event", "percentile": 95, "maxMs": 2000 }],
+          "operations": [
+            "chat"
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "suggest (suggest)",
+            "outcome": "inconclusive",
+            "good": 200,
+            "n": 210,
+            "target": 0.95
+          },
+          {
+            "label": "chat (chat)",
+            "outcome": "fail",
+            "good": 0,
+            "n": 200,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "first_event_p95 targetBound overrides not_delivered when TTFT exceeds bound plus lateness",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 5,
+        "target_rps": 5,
+        "requests": 200,
+        "business_operations": 200,
+        "failed_rate": 0,
+        "lateness_ms": 500,
+        "latency_ms": {
+          "med": 5000,
+          "p95": 8000,
+          "p99": 10000
+        },
+        "stream": {
+          "requests": 200,
+          "events": 4000,
+          "output_tokens": 4000,
+          "first_event_ms": {
+            "med": 3000,
+            "p95": 3500,
+            "p99": 4000
+          },
+          "first_event_hist": {
+            "scale": 0,
+            "offset": 21,
+            "counts": [
+              200
+            ]
+          },
+          "no_first_event": 0,
+          "duration_ms": {
+            "avg": 5000,
+            "med": 5000,
+            "p95": 8000
+          }
+        }
+      },
+      "conditions": [
+        {
+          "label": "first_event_p95<1s",
+          "bounds": [{ "metric": "first_event", "percentile": 95, "maxMs": 1000 }]
+        }
+      ],
+      "invalidSeconds": 10,
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "first_event_p95<1s",
+            "outcome": "fail",
+            "good": 0,
+            "n": 200,
+            "target": 0.95
+          }
+        ],
+        "notDelivered": {
+          "invalidSeconds": 10,
+          "seconds": 60,
+          "unsentDispatch": 0,
+          "planned": 300
+        }
+      }
+    },
+    {
+      "name": "first_event_p95 stays not_delivered when lateness covers the excess",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 5,
+        "target_rps": 5,
+        "requests": 200,
+        "business_operations": 200,
+        "failed_rate": 0,
+        "lateness_ms": 3500,
+        "latency_ms": {
+          "med": 5000,
+          "p95": 8000,
+          "p99": 10000
+        },
+        "stream": {
+          "requests": 200,
+          "events": 4000,
+          "output_tokens": 4000,
+          "first_event_ms": {
+            "med": 3000,
+            "p95": 3500,
+            "p99": 4000
+          },
+          "first_event_hist": {
+            "scale": 0,
+            "offset": 21,
+            "counts": [
+              200
+            ]
+          },
+          "no_first_event": 0,
+          "duration_ms": {
+            "avg": 5000,
+            "med": 5000,
+            "p95": 8000
+          }
+        }
+      },
+      "conditions": [
+        {
+          "label": "first_event_p95<1s",
+          "bounds": [{ "metric": "first_event", "percentile": 95, "maxMs": 1000 }]
+        }
+      ],
+      "invalidSeconds": 10,
+      "expect": {
+        "outcome": "not_delivered",
+        "conditions": [],
+        "notDelivered": {
+          "invalidSeconds": 10,
+          "seconds": 60,
+          "unsentDispatch": 0,
+          "planned": 300
+        }
+      }
+    },
+    {
+      "name": "stream reply_p95 passes with 100 fast replies and 0 unanswered",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 5,
+        "target_rps": 5,
+        "requests": 100,
+        "business_operations": 100,
+        "failed_rate": 0,
+        "latency_ms": { "med": 500, "p95": 800, "p99": 900 },
+        "stream": {
+          "requests": 100,
+          "events": 200,
+          "output_tokens": 0,
+          "first_event_ms": { "med": 50, "p95": 100, "p99": 120 },
+          "reply_ms": { "med": 100, "p95": 120, "p99": 130 },
+          "reply_hist": { "scale": 0, "offset": 16, "counts": [100] },
+          "reply_unanswered": 0
+        }
+      },
+      "conditions": [
+        { "label": "reply_p95<500ms", "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 500 }] }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          { "label": "reply_p95<500ms", "outcome": "pass", "good": 100, "n": 100, "target": 0.95 }
+        ]
+      }
+    },
+    {
+      "name": "stream reply_p95 fails when 50 replies are fast and 50 are unanswered",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 5,
+        "target_rps": 5,
+        "requests": 100,
+        "business_operations": 100,
+        "failed_rate": 0.5,
+        "latency_ms": { "med": 500, "p95": 800, "p99": 900 },
+        "stream": {
+          "requests": 100,
+          "events": 100,
+          "output_tokens": 0,
+          "first_event_ms": { "med": 50, "p95": 100, "p99": 120 },
+          "reply_ms": { "med": 100, "p95": 120, "p99": 130 },
+          "reply_hist": { "scale": 0, "offset": 16, "counts": [50] },
+          "reply_unanswered": 50
+        }
+      },
+      "conditions": [
+        { "label": "reply_p95<500ms", "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 500 }] }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          { "label": "reply_p95<500ms", "outcome": "fail", "good": 50, "n": 100, "target": 0.95 }
+        ]
+      }
+    },
+    {
+      "name": "stream reply_p95 per operation judges step.stream",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 5,
+        "target_rps": 5,
+        "requests": 80,
+        "business_operations": 80,
+        "failed_rate": 0,
+        "latency_ms": { "med": 500, "p95": 800, "p99": 900 },
+        "steps": [
+          {
+            "operation": "mcp",
+            "requests": 80,
+            "failed": 0,
+            "stream": {
+              "requests": 80,
+              "events": 160,
+              "output_tokens": 0,
+              "first_event_ms": { "med": 50, "p95": 100, "p99": 120 },
+              "reply_ms": { "med": 100, "p95": 120, "p99": 130 },
+              "reply_hist": { "scale": 0, "offset": 16, "counts": [80] },
+              "reply_unanswered": 0
+            }
+          }
+        ]
+      },
+      "conditions": [
+        { "label": "reply_p95<500ms", "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 500 }], "operations": ["mcp"] }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          { "label": "reply_p95<500ms (mcp)", "outcome": "pass", "good": 80, "n": 80, "target": 0.95 }
+        ]
+      }
+    },
+    {
+      "name": "stream reply_p95 stays excluded from targetBound on not_delivered",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 5,
+        "target_rps": 5,
+        "requests": 100,
+        "business_operations": 100,
+        "failed_rate": 0,
+        "lateness_ms": 100,
+        "latency_ms": { "med": 500, "p95": 800, "p99": 900 },
+        "stream": {
+          "requests": 100,
+          "events": 200,
+          "output_tokens": 0,
+          "first_event_ms": { "med": 50, "p95": 100, "p99": 120 },
+          "reply_ms": { "med": 3000, "p95": 3500, "p99": 4000 },
+          "reply_hist": { "scale": 0, "offset": 21, "counts": [100] },
+          "reply_unanswered": 0
+        }
+      },
+      "conditions": [
+        { "label": "reply_p95<500ms", "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 500 }] }
+      ],
+      "invalidSeconds": 10,
+      "expect": {
+        "outcome": "not_delivered",
+        "conditions": [],
+        "notDelivered": {
+          "invalidSeconds": 10,
+          "seconds": 60,
+          "unsentDispatch": 0,
+          "planned": 300
+        }
+      }
+    },
+    {
+      "name": "websocket reply_p95 per operation passes on fast step replies",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 5,
+        "target_rps": 5,
+        "requests": 300,
+        "business_operations": 300,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 500,
+          "p95": 800,
+          "p99": 900
+        },
+        "steps": [
+          {
+            "operation": "chat",
+            "requests": 300,
+            "failed": 0,
+            "latency_ms": {
+              "med": 5,
+              "p95": 8
+            },
+            "websocket": {
+              "reply_hist": {
+                "scale": 0,
+                "offset": 16,
+                "counts": [
+                  300
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "conditions": [
+        {
+          "label": "reply_p95<500ms",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 500 }],
+          "operations": [
+            "chat"
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "pass",
+        "conditions": [
+          {
+            "label": "reply_p95<500ms (chat)",
+            "outcome": "pass",
+            "good": 300,
+            "n": 300,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "websocket reply_p95 per operation fails on slow step replies",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 5,
+        "target_rps": 5,
+        "requests": 300,
+        "business_operations": 300,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 500,
+          "p95": 800,
+          "p99": 900
+        },
+        "steps": [
+          {
+            "operation": "chat",
+            "requests": 300,
+            "failed": 0,
+            "latency_ms": {
+              "med": 5,
+              "p95": 8
+            },
+            "websocket": {
+              "reply_hist": {
+                "scale": 0,
+                "offset": 20,
+                "counts": [
+                  300
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "conditions": [
+        {
+          "label": "reply_p95<500ms",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 500 }],
+          "operations": [
+            "chat"
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "reply_p95<500ms (chat)",
+            "outcome": "fail",
+            "good": 0,
+            "n": 300,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "websocket reply_p95 per operation counts unanswered as violations",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 5,
+        "target_rps": 5,
+        "requests": 300,
+        "business_operations": 300,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 500,
+          "p95": 800,
+          "p99": 900
+        },
+        "steps": [
+          {
+            "operation": "chat",
+            "requests": 300,
+            "failed": 0,
+            "latency_ms": {
+              "med": 5,
+              "p95": 8
+            },
+            "websocket": {
+              "reply_hist": {
+                "scale": 0,
+                "offset": 16,
+                "counts": [
+                  300
+                ]
+              },
+              "answer_unanswered": 100
+            }
+          }
+        ]
+      },
+      "conditions": [
+        {
+          "label": "reply_p95<500ms",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 500 }],
+          "operations": [
+            "chat"
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "reply_p95<500ms (chat)",
+            "outcome": "fail",
+            "good": 300,
+            "n": 400,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "unmeasured: a measured latency does not hide a turn_p95 without voice data",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 5,
+        "target_rps": 5,
+        "requests": 300,
+        "business_operations": 300,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 5,
+          "p95": 8,
+          "p99": 9
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            300
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "p95<800ms",
+          "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }]
+        },
+        {
+          "label": "turn_p95<2s",
+          "bounds": [{ "metric": "turn", "percentile": 95, "maxMs": 2000 }]
+        }
+      ],
+      "expect": {
+        "outcome": "unmeasured",
+        "conditions": [
+          {
+            "label": "p95<800ms",
+            "outcome": "pass",
+            "good": 300,
+            "n": 300,
+            "target": 0.95
+          },
+          {
+            "label": "turn_p95<2s",
+            "outcome": "unmeasured",
+            "good": 0,
+            "n": 0,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "unmeasured: each bound of one condition is checked on its own",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 5,
+        "target_rps": 5,
+        "requests": 300,
+        "business_operations": 300,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 5,
+          "p95": 8,
+          "p99": 9
+        },
+        "latency_hist": {
+          "scale": 0,
+          "offset": 16,
+          "counts": [
+            300
+          ]
+        }
+      },
+      "conditions": [
+        {
+          "label": "stream",
+          "bounds": [{ "metric": "first_text", "percentile": 95, "maxMs": 800 }, { "metric": "first_tool", "percentile": 90, "maxMs": 800 }, { "metric": "tpot", "percentile": 99, "maxMs": 50 }]
+        }
+      ],
+      "expect": {
+        "outcome": "unmeasured",
+        "conditions": [
+          {
+            "label": "stream",
+            "outcome": "unmeasured",
+            "good": 0,
+            "n": 0,
+            "target": 0.95
+          },
+          {
+            "label": "stream",
+            "outcome": "unmeasured",
+            "good": 0,
+            "n": 0,
+            "target": 0.9
+          },
+          {
+            "label": "stream",
+            "outcome": "unmeasured",
+            "good": 0,
+            "n": 0,
+            "target": 0.99
+          }
+        ]
+      }
+    },
+    {
+      "name": "unmeasured: websocket step without a single reply",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 5,
+        "target_rps": 5,
+        "requests": 300,
+        "business_operations": 300,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 5,
+          "p95": 8,
+          "p99": 9
+        },
+        "steps": [
+          {
+            "operation": "chat",
+            "requests": 300,
+            "failed": 0,
+            "latency_ms": {
+              "med": 5,
+              "p95": 8
+            },
+            "websocket": {}
+          }
+        ]
+      },
+      "conditions": [
+        {
+          "label": "reply_p95<500ms",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 500 }],
+          "operations": [
+            "chat"
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "unmeasured",
+        "conditions": [
+          {
+            "label": "reply_p95<500ms (chat)",
+            "outcome": "unmeasured",
+            "good": 0,
+            "n": 0,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "unmeasured: a failing SLO is still a fail",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 5,
+        "target_rps": 5,
+        "requests": 300,
+        "business_operations": 300,
+        "failed_rate": 1,
+        "latency_ms": {
+          "med": 5,
+          "p95": 8,
+          "p99": 9
+        }
+      },
+      "conditions": [
+        {
+          "label": "errors<5%", "bounds": [],
+          "errorRatio": 0.05
+        },
+        {
+          "label": "reply_p95<500ms",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 500 }]
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "errors<5%",
+            "outcome": "fail",
+            "good": 0,
+            "n": 300,
+            "target": 0.95
+          },
+          {
+            "label": "reply_p95<500ms",
+            "outcome": "unmeasured",
+            "good": 0,
+            "n": 0,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "unmeasured: a step without a reply is not hidden by the good replies of another step",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 5,
+        "target_rps": 5,
+        "requests": 300,
+        "business_operations": 300,
+        "failed_rate": 0,
+        "latency_ms": {
+          "med": 5,
+          "p95": 8,
+          "p99": 9
+        },
+        "steps": [
+          {
+            "operation": "chat",
+            "requests": 300,
+            "failed": 0,
+            "latency_ms": {
+              "med": 5,
+              "p95": 8
+            },
+            "websocket": {
+              "reply_hist": {
+                "scale": 0,
+                "offset": 16,
+                "counts": [
+                  300
+                ]
+              }
+            }
+          },
+          {
+            "operation": "silent",
+            "requests": 300,
+            "failed": 0,
+            "latency_ms": {
+              "med": 5,
+              "p95": 8
+            }
+          }
+        ]
+      },
+      "conditions": [
+        {
+          "label": "reply_p95<500ms",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 500 }],
+          "operations": [
+            "chat",
+            "silent"
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "unmeasured",
+        "conditions": [
+          {
+            "label": "reply_p95<500ms (chat)",
+            "outcome": "pass",
+            "good": 300,
+            "n": 300,
+            "target": 0.95
+          },
+          {
+            "label": "reply_p95<500ms (silent)",
+            "outcome": "unmeasured",
+            "good": 0,
+            "n": 0,
+            "target": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "name": "fail: no replies because every request failed",
+      "stage": {
+        "id": "s1",
+        "duration_s": 60,
+        "start_rps": 5,
+        "target_rps": 5,
+        "requests": 300,
+        "business_operations": 300,
+        "failed_rate": 1,
+        "latency_ms": {
+          "med": 5,
+          "p95": 8,
+          "p99": 9
+        }
+      },
+      "conditions": [
+        {
+          "label": "reply_p95<500ms",
+          "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 500 }]
+        }
+      ],
+      "expect": {
+        "outcome": "fail",
+        "conditions": [
+          {
+            "label": "reply_p95<500ms",
+            "outcome": "unmeasured",
+            "good": 0,
+            "n": 0,
+            "target": 0.95
+          }
+        ]
+      }
+    }
+  ]
+}

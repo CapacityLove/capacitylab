@@ -1,0 +1,20 @@
+{
+  "cases": [
+    { "name": "no SLO: as a p95", "conditions": [], "minAnswers": 73 },
+    { "name": "p95 alone", "conditions": [{ "label": "SLO", "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }] }], "minAnswers": 73 },
+    { "name": "p99 alone", "conditions": [{ "label": "SLO", "bounds": [{ "metric": "latency", "percentile": 99, "maxMs": 800 }] }], "minAnswers": 381 },
+    { "name": "errors<1% alone", "conditions": [{ "label": "SLO", "bounds": [], "errorRatio": 0.01 }], "minAnswers": 381 },
+    { "name": "p95 and errors<1%: the error share decides", "conditions": [{ "label": "SLO", "bounds": [{ "metric": "latency", "percentile": 95, "maxMs": 800 }], "errorRatio": 0.01 }], "minAnswers": 381 },
+    { "name": "p50 and errors<5%", "conditions": [{ "label": "SLO", "bounds": [{ "metric": "latency", "percentile": 50, "maxMs": 800 }], "errorRatio": 0.05 }], "minAnswers": 73 },
+    { "name": "errors<0.1%", "conditions": [{ "label": "SLO", "bounds": [], "errorRatio": 0.001 }], "minAnswers": 3838 },
+    { "name": "the largest over several conditions", "conditions": [{ "label": "a", "bounds": [{ "metric": "latency", "percentile": 90, "maxMs": 500 }] }, { "label": "b", "bounds": [], "errorRatio": 0.02, "operations": ["checkout"] }], "minAnswers": 189 },
+    { "name": "an iteration SLO (workflows) is not judged by a stage", "conditions": [{ "label": "w", "bounds": [{ "metric": "latency", "percentile": 99, "maxMs": 800 }], "errorRatio": 0.01, "workflows": ["buy"] }], "minAnswers": 73 },
+    { "name": "first_event_p95 alone", "conditions": [{ "label": "SLO", "bounds": [{ "metric": "first_event", "percentile": 95, "maxMs": 2000 }] }], "minAnswers": 73 },
+    { "name": "first_event_p99 alone", "conditions": [{ "label": "SLO", "bounds": [{ "metric": "first_event", "percentile": 99, "maxMs": 5000 }] }], "minAnswers": 381 },
+    { "name": "first_event_p95 and errors<1%: the error share decides", "conditions": [{ "label": "SLO", "bounds": [{ "metric": "first_event", "percentile": 95, "maxMs": 2000 }], "errorRatio": 0.01 }], "minAnswers": 381 },
+    { "name": "first_event_p99 on workflows is skipped", "conditions": [{ "label": "w", "bounds": [{ "metric": "first_event", "percentile": 99, "maxMs": 2000 }], "workflows": ["chat"] }], "minAnswers": 73 },
+    { "name": "reply_p95 alone", "conditions": [{ "label": "SLO", "bounds": [{ "metric": "reply", "percentile": 95, "maxMs": 500 }] }], "minAnswers": 73 },
+    { "name": "reply_p99 alone", "conditions": [{ "label": "SLO", "bounds": [{ "metric": "reply", "percentile": 99, "maxMs": 500 }] }], "minAnswers": 381 },
+    { "name": "reply_p99 on workflows is skipped", "conditions": [{ "label": "w", "bounds": [{ "metric": "reply", "percentile": 99, "maxMs": 500 }], "workflows": ["mcp"] }], "minAnswers": 73 }
+  ]
+}

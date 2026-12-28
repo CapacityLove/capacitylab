@@ -1,0 +1,31 @@
+# Load test with CapacityLab. Every run is charged: leave the project without a webhook and start its builds by hand, or on
+# a release tag. In the project: "Buildspec name" buildspec.load.yml, "Concurrent build limit" 1 (one run against the stand
+# at a time), "Timeout" 2 hours (longer than the run and the wait for its slot). Do not build pull requests from forks with
+# it: they must not see the secrets.
+version: 0.2
+env:
+  shell: bash
+  variables:
+    LOAD_PROFILE: release
+  secrets-manager: # name of the secret:key in it; add the secrets {{folder}}/ declares the same way
+    CAPACITYLAB_KEY: capacitylab:CAPACITYLAB_KEY
+phases:
+  install:
+    commands:
+      - curl -fsSL https://capacitylab.dev/install.sh | sh -s -- --version {{version}}
+  build:
+    commands:
+      - >-
+        "$HOME/.local/bin/capacitylab-load" run ./{{folder}} --cloud --profile "$LOAD_PROFILE"
+        --tag "$CODEBUILD_RESOLVED_SOURCE_VERSION" --wait-for-slot 30m --events capacitylab-events.jsonl
+        --markdown capacitylab.md --summary capacitylab.json --junit capacitylab.xml
+  post_build: # a build stopped by hand kills the CLI: stop its run too
+    commands:
+      - run=$(sed -n 's/.*"run_id":"\([^"]*\)".*/\1/p' capacitylab-events.jsonl 2>/dev/null | head -n 1)
+      - if [ "$CODEBUILD_BUILD_SUCCEEDING" = 0 ] && [ -n "$run" ]; then "$HOME/.local/bin/capacitylab-load" stop "$run" || true; fi
+reports:
+  capacitylab:
+    files: [capacitylab.xml]
+    file-format: JUNITXML
+artifacts:
+  files: [capacitylab.md, capacitylab.json]

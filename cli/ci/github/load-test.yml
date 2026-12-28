@@ -1,0 +1,35 @@
+# Load test with CapacityLab. Every run is charged: this workflow starts by hand or on a release tag, not on every push.
+# Before the first run: add the secret CAPACITYLAB_KEY and the secrets {{folder}}/ declares to the `env` of the run step.
+# A pull request from a fork does not see the secrets: a run for it needs a person who starts it by hand.
+name: Load test
+on:
+  workflow_dispatch:
+    inputs:
+      profile: { description: "A profile of {{folder}}/", default: release }
+  push:
+    tags: ["v*"]
+permissions: { contents: read }
+# One run against the stand at a time.
+concurrency: { group: load-test, cancel-in-progress: false }
+jobs:
+  load-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120 # longer than the run and the wait for its slot
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install capacitylab-load {{version}}
+        run: |
+          curl -fsSL https://capacitylab.dev/install.sh | sh -s -- --version {{version}}
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Load test
+        id: load
+        env:
+          CAPACITYLAB_KEY: ${{ secrets.CAPACITYLAB_KEY }}
+          LOAD_PROFILE: ${{ inputs.profile || 'release' }}
+        # exec: a cancelled job reaches the CLI, and it stops the run.
+        run: |
+          exec capacitylab-load run ./{{folder}} --cloud --profile "$LOAD_PROFILE" --tag "$GITHUB_SHA" --wait-for-slot 30m \
+            --markdown capacitylab.md --summary capacitylab.json --verdict capacitylab-verdict.json
+      - name: Summary
+        if: always()
+        run: test ! -f capacitylab.md || cat capacitylab.md >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=https://capacitylab.dev/schemas/load-folder/1/arazzo.json
+arazzo: "1.1.0"
+info: {title: "Training shop: a purchase", version: "1"}
+sourceDescriptions:
+  - {name: shop, url: "https://demo.capacitylab.dev", type: openapi}   # its own target: no --target needed
+workflows:
+  - workflowId: purchase
+    summary: "Look at the catalog, log in and buy one thing"
+    steps:
+      - stepId: catalog
+        operationPath: "{$sourceDescriptions.shop.url}#/paths/~1catalog/get"
+        successCriteria: [{condition: "$statusCode == 200"}]
+        outputs: {product: "$response.body#/items/0/id"}
+      - stepId: login-page
+        operationPath: "{$sourceDescriptions.shop.url}#/paths/~1login/get"
+        successCriteria: [{condition: "$statusCode == 200"}]
+        outputs:
+          csrf: {context: "$response.body", selector: "//input[@name='csrf']/@value", type: xpath}
+      - stepId: login
+        operationPath: "{$sourceDescriptions.shop.url}#/paths/~1login/post"
+        requestBody:
+          contentType: "application/x-www-form-urlencoded"
+          payload:
+            - {name: csrf, value: "$steps.login-page.outputs.csrf"}
+            - {name: user, value: "ann"}
+            - {name: password, value: "demo"}     # the same for everyone: not a secret
+        successCriteria: [{condition: "$statusCode == 303"}]
+      - stepId: cart
+        operationPath: "{$sourceDescriptions.shop.url}#/paths/~1cart/post"
+        requestBody:
+          contentType: "application/json"
+          payload: {product: "$steps.catalog.outputs.product"}
+        successCriteria: [{condition: "$statusCode == 201"}]
+      - stepId: checkout
+        operationPath: "{$sourceDescriptions.shop.url}#/paths/~1checkout/post"
+        successCriteria: [{condition: "$statusCode == 201"}]
+x-capacitylab-load:
+  schema: "capacitylab.workload-arazzo/1"
+  region: "fra"
+  model: {kind: open, nominalRate: 2}
+  mix: {purchase: 1}
+  objective: {kind: none}
+  units:
+    purchase: {one: "purchase", many: "purchases"}
+  inputs: {}
+  secrets: []
+  correlation:
+    loadRunIdHeader: "x-capacitylab-load-run-id"
+    profile: "capacitylab_target_telemetry"
+    traceContext: "w3c"
+  stop:
+    when:
+      - p95: 1s
+        errors: 5%
+  runs:
+    smoke: {rps: 1, duration: 10s, tags: [smoke]}
+    find: {stages: ["6:20s", "=9:20s", "=12:20s", "=15:20s"], tags: [find]}

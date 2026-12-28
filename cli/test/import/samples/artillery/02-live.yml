@@ -1,0 +1,13 @@
+# WebSocket: подключение, сообщения, ожидание
+config:
+  target: wss://shop.example.com/live
+  phases:
+    - { duration: 10, arrivalCount: 20 }
+    - { pause: 5 }
+    - { duration: 10, arrivalRate: 4 }
+scenarios:
+  - engine: ws
+    flow:
+      - send: { type: hello, id: 1 }
+      - think: 1
+      - send: '{"type":"ping","n":2}'

@@ -1,0 +1,347 @@
+{
+ "cases": [
+  {
+   "name": "knee-aware-ramp",
+   "config": {
+    "fromMilli": 10000,
+    "toMilli": 1000000,
+    "precision": 0.1,
+    "stages": 13
+   },
+   "steps": [
+    {
+     "rate": 10000,
+     "outcome": "pass",
+     "metrics": {
+      "sloPercentile": 95,
+      "sloLatencyMs": 500,
+      "stageSloQMs": 20,
+      "firstStageSloQMs": 20,
+      "stageErrRate": 0,
+      "remainingStages": 12
+     }
+    },
+    {
+     "rate": 25000,
+     "outcome": "pass",
+     "metrics": {
+      "sloPercentile": 95,
+      "sloLatencyMs": 500,
+      "stageSloQMs": 90,
+      "firstStageSloQMs": 20,
+      "stageErrRate": 0,
+      "remainingStages": 11
+     }
+    },
+    {
+     "rate": 50000,
+     "outcome": "pass",
+     "metrics": {
+      "sloPercentile": 95,
+      "sloLatencyMs": 500,
+      "stageSloQMs": 90,
+      "firstStageSloQMs": 20,
+      "stageErrRate": 0,
+      "remainingStages": 10
+     }
+    },
+    {
+     "rate": 100000,
+     "outcome": "pass",
+     "metrics": {
+      "sloPercentile": 95,
+      "sloLatencyMs": 500,
+      "stageSloQMs": 90,
+      "firstStageSloQMs": 20,
+      "stageErrRate": 0,
+      "remainingStages": 9
+     }
+    },
+    {
+     "rate": 200000,
+     "outcome": "pass",
+     "metrics": {
+      "sloPercentile": 95,
+      "sloLatencyMs": 500,
+      "stageSloQMs": 90,
+      "firstStageSloQMs": 20,
+      "stageErrRate": 0,
+      "remainingStages": 8
+     }
+    },
+    {
+     "rate": 400000,
+     "outcome": "pass",
+     "metrics": {
+      "sloPercentile": 95,
+      "sloLatencyMs": 500,
+      "stageSloQMs": 360,
+      "firstStageSloQMs": 20,
+      "stageErrRate": 0,
+      "remainingStages": 7
+     }
+    },
+    {
+     "rate": 560000,
+     "outcome": "fail",
+     "metrics": {
+      "sloPercentile": 95,
+      "sloLatencyMs": 500,
+      "stageSloQMs": 0,
+      "firstStageSloQMs": 0,
+      "stageErrRate": 0,
+      "remainingStages": 6
+     }
+    },
+    {
+     "rate": 480000,
+     "outcome": "pass",
+     "metrics": {
+      "sloPercentile": 95,
+      "sloLatencyMs": 500,
+      "stageSloQMs": 400,
+      "firstStageSloQMs": 20,
+      "stageErrRate": 0,
+      "remainingStages": 5
+     }
+    },
+    {
+     "rate": 520000,
+     "outcome": "fail",
+     "metrics": {
+      "sloPercentile": 95,
+      "sloLatencyMs": 500,
+      "stageSloQMs": 0,
+      "firstStageSloQMs": 0,
+      "stageErrRate": 0,
+      "remainingStages": 4
+     }
+    }
+   ],
+   "expect": {
+    "next": [
+     25000,
+     50000,
+     100000,
+     200000,
+     400000,
+     560000,
+     480000,
+     520000,
+     0
+    ],
+    "pauses": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false,
+     false
+    ],
+    "end": "precision",
+    "lastPass": 480000,
+    "firstFail": 520000,
+    "stages": 13
+   }
+  },
+  {
+   "name": "budget-fallback-2x",
+   "config": {
+    "fromMilli": 400000,
+    "toMilli": 1000000,
+    "precision": 0.1,
+    "stages": 8
+   },
+   "steps": [
+    {
+     "rate": 400000,
+     "outcome": "pass",
+     "metrics": {
+      "sloPercentile": 95,
+      "sloLatencyMs": 500,
+      "stageSloQMs": 360,
+      "firstStageSloQMs": 360,
+      "stageErrRate": 0,
+      "remainingStages": 4
+     }
+    },
+    {
+     "rate": 800000,
+     "outcome": "fail",
+     "metrics": {
+      "sloPercentile": 95,
+      "sloLatencyMs": 500,
+      "stageSloQMs": 0,
+      "firstStageSloQMs": 0,
+      "stageErrRate": 0,
+      "remainingStages": 3
+     }
+    }
+   ],
+   "expect": {
+    "next": [
+     800000,
+     600000
+    ],
+    "pauses": [
+     false,
+     true
+    ],
+    "end": "",
+    "lastPass": 400000,
+    "firstFail": 800000,
+    "stages": 8
+   }
+  },
+  {
+   "name": "no-slo-classic",
+   "config": {
+    "fromMilli": 10000,
+    "toMilli": 1000000,
+    "precision": 0.1,
+    "stages": 13
+   },
+   "steps": [
+    {
+     "rate": 10000,
+     "outcome": "pass",
+     "metrics": {
+      "sloPercentile": 0,
+      "sloLatencyMs": 0,
+      "stageSloQMs": 0,
+      "firstStageSloQMs": 0,
+      "stageErrRate": 0,
+      "remainingStages": 12
+     }
+    }
+   ],
+   "expect": {
+    "next": [
+     20000
+    ],
+    "pauses": [
+     false
+    ],
+    "end": "",
+    "lastPass": 10000,
+    "firstFail": 0,
+    "stages": 13
+   }
+  },
+  {
+   "name": "knee-from-first-stage",
+   "config": {
+    "fromMilli": 100000,
+    "toMilli": 1000000,
+    "precision": 0.1,
+    "stages": 10
+   },
+   "steps": [
+    {
+     "rate": 100000,
+     "outcome": "pass",
+     "metrics": {
+      "sloPercentile": 95,
+      "sloLatencyMs": 500,
+      "stageSloQMs": 200,
+      "firstStageSloQMs": 20,
+      "stageErrRate": 0,
+      "remainingStages": 9
+     }
+    }
+   ],
+   "expect": {
+    "next": [
+     140000
+    ],
+    "pauses": [
+     false
+    ],
+    "end": "",
+    "lastPass": 100000,
+    "firstFail": 0,
+    "stages": 10
+   }
+  },
+  {
+   "name": "inconclusive-bisection",
+   "config": {
+    "fromMilli": 10000,
+    "toMilli": 1000000,
+    "precision": 0.1,
+    "stages": 13
+   },
+   "steps": [
+    {
+     "rate": 10000,
+     "outcome": "pass",
+     "metrics": {
+      "sloPercentile": 0,
+      "sloLatencyMs": 0,
+      "stageSloQMs": 0,
+      "firstStageSloQMs": 0,
+      "stageErrRate": 0,
+      "remainingStages": 12
+     }
+    },
+    {
+     "rate": 20000,
+     "outcome": "pass",
+     "metrics": {
+      "sloPercentile": 0,
+      "sloLatencyMs": 0,
+      "stageSloQMs": 0,
+      "firstStageSloQMs": 0,
+      "stageErrRate": 0,
+      "remainingStages": 11
+     }
+    },
+    {
+     "rate": 40000,
+     "outcome": "fail",
+     "metrics": {
+      "sloPercentile": 0,
+      "sloLatencyMs": 0,
+      "stageSloQMs": 0,
+      "firstStageSloQMs": 0,
+      "stageErrRate": 0,
+      "remainingStages": 10
+     }
+    },
+    {
+     "rate": 30000,
+     "outcome": "inconclusive",
+     "metrics": {
+      "sloPercentile": 0,
+      "sloLatencyMs": 0,
+      "stageSloQMs": 0,
+      "firstStageSloQMs": 0,
+      "stageErrRate": 0,
+      "remainingStages": 9
+     }
+    }
+   ],
+   "expect": {
+    "next": [
+     20000,
+     40000,
+     30000,
+     25000
+    ],
+    "pauses": [
+     false,
+     false,
+     true,
+     true
+    ],
+    "end": "",
+    "lastPass": 20000,
+    "firstFail": 30000,
+    "stages": 13
+   }
+  }
+ ]
+}

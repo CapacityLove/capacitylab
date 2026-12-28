@@ -1,0 +1,226 @@
+{{- /* The same objects as `capacitylab-load-enterprise k8s` prints (cli/k8s.ts); oracle/k8s of the engine compares them. */ -}}
+{{- $v := .Values -}}
+{{- $id := required "runId: make the values with `capacitylab-load-enterprise k8s LOAD … --values`" $v.runId -}}
+{{- $name := printf "loadgen-%s" $id -}}
+{{- $run := dict "app.kubernetes.io/name" "loadgen" "capacitylab.dev/run" $id -}}
+{{- $coordinator := merge (dict "capacitylab.dev/role" "coordinator") $run -}}
+{{- $part := merge (dict "capacitylab.dev/role" "part") $run -}}
+{{- $sidecar := ternary (dict) (dict "sidecar.istio.io/inject" "false") $v.keepSidecar -}}
+{{- $term := dict "labelSelector" (dict "matchLabels" $part) "topologyKey" "kubernetes.io/hostname" -}}
+{{- $near := dict "preferredDuringSchedulingIgnoredDuringExecution" (list (dict "weight" 100 "podAffinityTerm" $term)) -}}
+{{- $apart := ternary $near (dict "requiredDuringSchedulingIgnoredDuringExecution" (list $term)) $v.allowSameNode -}}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $name }}
+  {{- with $v.namespace }}
+  namespace: {{ . }}
+  {{- end }}
+  labels: {{ toJson $run }}
+type: Opaque
+stringData:
+  code: {{ toJson $v.code }}
+  identity: {{ toJson $v.identity }}
+{{- if not $v.planVolume }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  {{- with $v.namespace }}
+  namespace: {{ . }}
+  {{- end }}
+  labels: {{ toJson $run }}
+data:
+  {{- range $i, $file := $v.files }}
+  {{- if hasKey $file "text" }}
+  file-{{ $i }}: {{ toJson $file.text }}
+  {{- end }}
+  {{- end }}
+{{- $binary := dict }}
+{{- range $i, $file := $v.files }}
+{{- if hasKey $file "base64" }}{{ $_ := set $binary (printf "file-%d" $i) $file.base64 }}{{ end }}
+{{- end }}
+{{- with $binary }}
+binaryData: {{ toJson . }}
+{{- end }}
+{{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  {{- with $v.namespace }}
+  namespace: {{ . }}
+  {{- end }}
+  labels: {{ toJson $run }}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector: {{ toJson $coordinator }}
+  ports:
+    - { name: parts, port: 7443, targetPort: 7443 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-coordinator
+  {{- with $v.namespace }}
+  namespace: {{ . }}
+  {{- end }}
+  labels: {{ toJson $run }}
+spec:
+  podSelector: { matchLabels: {{ toJson $coordinator }} }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: {{ toJson $part }} } }]
+      ports: [{ protocol: TCP, port: 7443 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-part
+  {{- with $v.namespace }}
+  namespace: {{ . }}
+  {{- end }}
+  labels: {{ toJson $run }}
+spec:
+  podSelector: { matchLabels: {{ toJson $part }} }
+  {{- if $v.egress }}
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to: [{ podSelector: { matchLabels: {{ toJson $coordinator }} } }]
+      ports: [{ protocol: TCP, port: 7443 }]
+    - ports: [{ protocol: UDP, port: 53 }, { protocol: TCP, port: 53 }]
+    {{- range $v.egress }}
+    - to: [{ ipBlock: { cidr: {{ .cidr | quote }} } }]
+      ports: [{ protocol: TCP, port: {{ .port }} }, { protocol: UDP, port: {{ .port }} }]
+    {{- end }}
+  {{- else }}
+  policyTypes: [Ingress]
+  {{- end }}
+{{- range $role := list "coordinator" "part" }}
+{{- $main := eq $role "coordinator" }}
+{{- $labels := ternary $coordinator $part $main }}
+{{- $config := or $main $v.hasData $v.hasCaCert }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $name }}-{{ $role }}
+  {{- with $v.namespace }}
+  namespace: {{ . }}
+  {{- end }}
+  labels: {{ toJson $labels }}
+spec:
+  {{- if $main }}
+  backoffLimit: 0
+  activeDeadlineSeconds: {{ int $v.coordinatorSeconds }}
+  {{- else }}
+  completionMode: Indexed
+  completions: {{ int $v.parts }}
+  parallelism: {{ int $v.parts }}
+  backoffLimitPerIndex: 0
+  activeDeadlineSeconds: {{ int $v.partSeconds }}
+  {{- end }}
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: {{ toJson (merge (dict) $sidecar $labels) }}
+      {{- if not $v.keepSidecar }}
+      annotations: {{ toJson $sidecar }}
+      {{- end }}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 120
+      {{- with $v.nodeSelector }}
+      nodeSelector: {{ toJson . }}
+      {{- end }}
+      affinity:
+        podAntiAffinity: {{ toJson (ternary $near $apart $main) }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: loadgen
+          image: {{ toJson $v.image }}
+          {{- if $main }}
+          args: [coordinate, --plan, /config/plan.json, --summary, /tmp/summary.json, --run-id, {{ toJson $id }}, --parts, {{ int $v.parts | quote }}, --listen, "0.0.0.0:7443", --identity, /key/identity, --code-file, /tmp/code, --join-timeout, {{ $v.joinTimeout | quote }}, --hold-result, 600s]
+          {{- $size := dict "cpu" "500m" "memory" "512Mi" }}
+          resources: {{ toJson (dict "requests" $size "limits" $size) }}
+          ports: [{ name: parts, containerPort: 7443 }]
+          {{- else }}
+          args:
+            {{- range list "join" (printf "%s:7443" $name) "--code-file" "/key/code" "--join-timeout" $v.joinTimeout "--summary" "/tmp/part.json" }}
+            - {{ . | quote }}
+            {{- end }}
+            {{- range $v.allowTargets }}
+            - --allow-target
+            - {{ . | quote }}
+            {{- end }}
+            {{- if $v.secret }}
+            - --secrets-dir
+            - /secrets
+            {{- end }}
+            {{- if $v.hasData }}
+            - --data-dir
+            - /config/data
+            {{- end }}
+            {{- if $v.hasCaCert }}
+            - --ca-cert
+            - /config/ca.pem
+            {{- end }}
+          {{- $size := dict "cpu" $v.cpu "memory" $v.memory }}
+          resources: {{ toJson (dict "requests" $size "limits" $size) }}
+          {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            {{- if $config }}
+            - name: config
+              mountPath: /config
+              readOnly: true
+              {{- if $v.planVolume }}
+              subPath: {{ $name }}
+              {{- end }}
+            {{- end }}
+            - { name: key, mountPath: /key, readOnly: true }
+            {{- if and $v.secret (not $main) }}
+            - { name: secrets, mountPath: /secrets, readOnly: true }
+            {{- end }}
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        {{- if $config }}
+        - name: config
+          {{- if $v.planVolume }}
+          persistentVolumeClaim: { claimName: {{ $v.planVolume }}, readOnly: true }
+          {{- else }}
+          configMap:
+            name: {{ $name }}
+            items:
+              {{- range $i, $file := $v.files }}
+              - { key: file-{{ $i }}, path: {{ toJson $file.name }} }
+              {{- end }}
+          {{- end }}
+        {{- end }}
+        - name: key
+          secret:
+            secretName: {{ $name }}
+            defaultMode: 288
+            items:
+              {{- $key := ternary "identity" "code" $main }}
+              - { key: {{ $key }}, path: {{ $key }} }
+        {{- if and $v.secret (not $main) }}
+        - name: secrets
+          secret: { secretName: {{ $v.secret }}, defaultMode: 288, items: {{ toJson $v.secretItems }} }
+        {{- end }}
+        - name: tmp
+          emptyDir: { sizeLimit: 256Mi }
+{{- end }}

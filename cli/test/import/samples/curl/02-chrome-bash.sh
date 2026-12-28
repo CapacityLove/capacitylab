@@ -1,0 +1,18 @@
+curl 'https://shop.example.com/api/cart/items?lang=ru&page=2' \
+  -H 'accept: application/json, text/plain, */*' \
+  -H 'accept-language: ru-RU,ru;q=0.9,en;q=0.8' \
+  -H 'authorization: Bearer 7Hq2nLx0Kd83mVb5Zr1TyW9cPf4GsJ6u' \
+  -H 'cache-control: no-cache' \
+  -H 'content-type: application/json' \
+  -b 'sid=9f2c1ab07de84c55; theme=dark; _ga=GA1.1.1700000000.1700000001' \
+  -H 'dnt: 1' \
+  -H 'origin: https://shop.example.com' \
+  -H 'pragma: no-cache' \
+  -H 'priority: u=1, i' \
+  -H 'referer: https://shop.example.com/catalog' \
+  -H 'sec-ch-ua: "Chromium";v="142", "Not_A Brand";v="99"' \
+  -H 'sec-ch-ua-mobile: ?0' \
+  -H 'sec-fetch-mode: cors' \
+  -H 'user-agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/142.0.0.0 Safari/537.36' \
+  --data-raw $'{"sku":"kettle-17","qty":2,"note":"It\'s a gift\u0021"}' \
+  --compressed

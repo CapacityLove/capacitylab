@@ -1,0 +1,7 @@
+id:
+  example: a b/7
+  in: path
+  name: id
+  required: true
+  schema:
+    type: string

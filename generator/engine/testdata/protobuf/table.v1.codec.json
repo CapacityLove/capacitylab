@@ -1,0 +1,337 @@
+{
+ "send": "table.v1.ClientMessage",
+ "receive": "table.v1.ServerMessage",
+ "messages": {
+  "table.v1.ClientMessage": {
+   "fields": [
+    {
+     "name": "request_id",
+     "number": 1,
+     "type": "uint32"
+    },
+    {
+     "name": "join_lobby",
+     "number": 2,
+     "type": "message",
+     "message": "table.v1.JoinLobby",
+     "oneof": "body"
+    },
+    {
+     "name": "start_game",
+     "number": 3,
+     "type": "message",
+     "message": "table.v1.StartGame",
+     "oneof": "body"
+    },
+    {
+     "name": "heartbeat",
+     "number": 4,
+     "type": "message",
+     "message": "table.v1.Heartbeat",
+     "oneof": "body"
+    },
+    {
+     "name": "nominate",
+     "number": 5,
+     "type": "message",
+     "message": "table.v1.Nominate",
+     "oneof": "body"
+    },
+    {
+     "name": "vote",
+     "number": 6,
+     "type": "message",
+     "message": "table.v1.Vote",
+     "oneof": "body"
+    },
+    {
+     "name": "skip_speech",
+     "number": 7,
+     "type": "message",
+     "message": "table.v1.SkipSpeech",
+     "oneof": "body"
+    },
+    {
+     "name": "note",
+     "number": 8,
+     "type": "message",
+     "message": "table.v1.Note",
+     "oneof": "body"
+    }
+   ]
+  },
+  "table.v1.JoinLobby": {
+   "fields": [
+    {
+     "name": "lobby_id",
+     "number": 1,
+     "type": "string"
+    }
+   ]
+  },
+  "table.v1.StartGame": {
+   "fields": [
+    {
+     "name": "without_host",
+     "number": 1,
+     "type": "bool"
+    },
+    {
+     "name": "roles",
+     "number": 2,
+     "type": "enum",
+     "enum": "table.v1.Role",
+     "repeated": true,
+     "packed": true
+    }
+   ]
+  },
+  "table.v1.Heartbeat": {
+   "fields": [
+    {
+     "name": "timestamp",
+     "number": 1,
+     "type": "int64"
+    }
+   ]
+  },
+  "table.v1.Nominate": {
+   "fields": [
+    {
+     "name": "target_seat",
+     "number": 1,
+     "type": "int32"
+    }
+   ]
+  },
+  "table.v1.Vote": {
+   "fields": [
+    {
+     "name": "candidate_seat",
+     "number": 1,
+     "type": "int32"
+    }
+   ]
+  },
+  "table.v1.SkipSpeech": {
+   "fields": []
+  },
+  "table.v1.Note": {
+   "fields": [
+    {
+     "name": "sealed",
+     "number": 1,
+     "type": "bytes"
+    },
+    {
+     "name": "weight",
+     "number": 2,
+     "type": "double"
+    }
+   ]
+  },
+  "table.v1.ServerMessage": {
+   "fields": [
+    {
+     "name": "request_id",
+     "number": 1,
+     "type": "uint32"
+    },
+    {
+     "name": "request_ack",
+     "number": 2,
+     "type": "message",
+     "message": "table.v1.RequestAck",
+     "oneof": "body"
+    },
+    {
+     "name": "error",
+     "number": 3,
+     "type": "message",
+     "message": "table.v1.Error",
+     "oneof": "body"
+    },
+    {
+     "name": "role_assignment",
+     "number": 4,
+     "type": "message",
+     "message": "table.v1.RoleAssignment",
+     "oneof": "body"
+    },
+    {
+     "name": "phase_change",
+     "number": 5,
+     "type": "message",
+     "message": "table.v1.PhaseChange",
+     "oneof": "body"
+    },
+    {
+     "name": "game_end",
+     "number": 6,
+     "type": "message",
+     "message": "table.v1.GameEnd",
+     "oneof": "body"
+    },
+    {
+     "name": "lobby",
+     "number": 7,
+     "type": "message",
+     "message": "table.v1.Lobby",
+     "oneof": "body"
+    }
+   ]
+  },
+  "table.v1.RequestAck": {
+   "fields": []
+  },
+  "table.v1.Error": {
+   "fields": [
+    {
+     "name": "code",
+     "number": 1,
+     "type": "string"
+    },
+    {
+     "name": "detail",
+     "number": 2,
+     "type": "string",
+     "optional": true
+    }
+   ]
+  },
+  "table.v1.RoleAssignment": {
+   "fields": [
+    {
+     "name": "seat_number",
+     "number": 1,
+     "type": "int32"
+    },
+    {
+     "name": "role",
+     "number": 2,
+     "type": "enum",
+     "enum": "table.v1.Role"
+    }
+   ]
+  },
+  "table.v1.PhaseChange": {
+   "fields": [
+    {
+     "name": "phase",
+     "number": 1,
+     "type": "enum",
+     "enum": "table.v1.GamePhase"
+    },
+    {
+     "name": "round_number",
+     "number": 2,
+     "type": "int32"
+    },
+    {
+     "name": "current_speaker_seat",
+     "number": 3,
+     "type": "int32"
+    },
+    {
+     "name": "ballot_step",
+     "number": 4,
+     "type": "enum",
+     "enum": "table.v1.BallotStep"
+    },
+    {
+     "name": "tiebreak_candidates",
+     "number": 5,
+     "type": "int32",
+     "repeated": true,
+     "packed": true
+    },
+    {
+     "name": "ends_at_ms",
+     "number": 6,
+     "type": "int64"
+    }
+   ]
+  },
+  "table.v1.GameEnd": {
+   "fields": [
+    {
+     "name": "winner",
+     "number": 1,
+     "type": "enum",
+     "enum": "table.v1.Role"
+    },
+    {
+     "name": "survivors",
+     "number": 2,
+     "type": "int32",
+     "repeated": true,
+     "packed": true
+    }
+   ]
+  },
+  "table.v1.Lobby": {
+   "fields": [
+    {
+     "name": "id",
+     "number": 1,
+     "type": "string"
+    },
+    {
+     "name": "players",
+     "number": 2,
+     "type": "message",
+     "message": "table.v1.Player",
+     "repeated": true
+    },
+    {
+     "name": "host_seat",
+     "number": 3,
+     "type": "int32",
+     "optional": true
+    }
+   ]
+  },
+  "table.v1.Player": {
+   "fields": [
+    {
+     "name": "name",
+     "number": 1,
+     "type": "string"
+    },
+    {
+     "name": "seat",
+     "number": 2,
+     "type": "int32"
+    },
+    {
+     "name": "ready",
+     "number": 3,
+     "type": "bool"
+    },
+    {
+     "name": "rating",
+     "number": 4,
+     "type": "float"
+    }
+   ]
+  }
+ },
+ "enums": {
+  "table.v1.Role": {
+   "ROLE_UNSPECIFIED": 0,
+   "ROLE_CITIZEN": 1,
+   "ROLE_RIVAL": 2
+  },
+  "table.v1.GamePhase": {
+   "GAME_PHASE_UNSPECIFIED": 0,
+   "GAME_PHASE_LOBBY": 1,
+   "GAME_PHASE_SPEAKING": 2,
+   "GAME_PHASE_VOTING": 3
+  },
+  "table.v1.BallotStep": {
+   "BALLOT_STEP_UNSPECIFIED": 0,
+   "BALLOT_STEP_OPEN": 1,
+   "BALLOT_STEP_TIEBREAK": 2
+  }
+ }
+}

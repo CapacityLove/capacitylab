@@ -1,0 +1,83 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "capacitylab-edge",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-02",
+  // Один адрес сервиса. Адреса *.workers.dev и preview выключены, чтобы у API не было второго входа.
+  "routes": [
+    { "pattern": "api.capacitylab.dev", "custom_domain": true },
+    { "pattern": "app.capacitylab.dev", "custom_domain": true }
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  // Статический кабинет (public/account.html) выкатывается вместе с Worker.
+  "assets": { "directory": "public" },
+  // Worker страниц и API — рядом с основной базой D1 (FRA, регион EEUR): страница делает два-три круга
+  // к D1 подряд, и из дальней точки каждый стоил ~60 мс. Статика по-прежнему отдаётся с ближней точки.
+  // Smart Placement не годится: при малом трафике ему не из чего выбрать.
+  "placement": { "region": "aws:eu-central-1", "mode": "smart" },
+  // database_id и bucket_name не заданы намеренно: первый `wrangler deploy` сам создаёт
+  // D1 и R2; дальше они находятся по имени (идентификаторы сюда не дописываются).
+  "d1_databases": [
+    { "binding": "DB", "database_name": "capacitylab-edge", "migrations_dir": "migrations" }
+  ],
+  "r2_buckets": [{ "binding": "REPORTS" }],
+  "durable_objects": {
+    "bindings": [{ "name": "RUN_COORDINATOR", "class_name": "RunCoordinator" }]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["RunCoordinator"] }
+  ],
+  // Ограничение частоты запросов (src/app.ts, rateLimited). Счёт приблизительный и свой в каждой
+  // точке Cloudflare; period бывает только 10 или 60 секунд. API_LIMIT — любые запросы одного ключа
+  // (или одного IP без ключа), RUNS_LIMIT — запуски прогонов и получение ключа по инвайту: каждый
+  // такой запрос создаёт машину Fly или ключ и ходит на чужие хосты за подтверждением.
+  "ratelimits": [
+    { "name": "API_LIMIT", "namespace_id": "2001", "simple": { "limit": 300, "period": 60 } },
+    { "name": "RUNS_LIMIT", "namespace_id": "2002", "simple": { "limit": 20, "period": 60 } },
+    { "name": "METRICS_LIMIT", "namespace_id": "2003", "simple": { "limit": 60, "period": 60 } }
+  ],
+  // Раз в минуту: закрыть прогоны, чей генератор не стартовал или не вернул результат.
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": {
+    "FLY_API_BASE": "https://api.machines.dev",
+    "FLY_APP": "capacitylab-gen",
+    // Тег здесь — только для локальной разработки: деплой main сам назначает тег v<номер коммита>
+    // и пишет его сюда в рабочей копии CI (scripts/deploy-release.sh). В PR тег не поднимать.
+    "FLY_IMAGE": "registry.fly.io/capacitylab-gen:v43",
+    // Изолированное приложение Fly со статическим egress IP (отдельно от capacitylab-gen,
+    // чтобы не наложить 1024-сокетный лимит Fly на обычных клиентов). Его образ деплой собирает
+    // из generator/Dockerfile.static под тем же тегом, что FLY_IMAGE.
+    // Машинами этого приложения Worker управляет своим деплой-токеном — секретом FLY_STATIC_API_TOKEN
+    // (`fly tokens create deploy -a capacitylab-gen-static`); без него запуск ключа со static_egress получает отказ.
+    "FLY_STATIC_APP": "capacitylab-gen-static",
+    // Регионы, где у FLY_STATIC_APP выделен статический egress IP (`fly ips allocate-egress`). Ключ со
+    // static_egress запускается только отсюда (иначе 422 region_unsupported); без региона — из первого.
+    "STATIC_EGRESS_REGIONS": "fra",
+    "STATIC_EGRESS_IPS": "{\"fra\":{\"ipv4\":[\"209.71.118.65\"],\"ipv6\":[\"2a09:8280:e612:1:0:251:1c50:0\"]}}",
+    // Регионы Fly, из которых клиент может запустить прогон (коды `fly platform regions`). Умолчания
+    // нет: регион называет каждый запрос. Регион без свободных машин отвечает отказом запуска,
+    // и прогон закрывается с полным возвратом. 2026-12-11 Fly оставил 6 регионов, остальные deprecated.
+    "FLY_REGIONS": "fra,iad,lhr,nrt,sin,sjc",
+    // Регионы без Fly: своя машина с агентом (agent/), который забирает задания через POST /agent/poll
+    // по секрету AGENT_TOKEN. «mow» (Москва, Yandex Cloud) выключен 2026-12-13, «ovb» (Новосибирск) — 2026-12-11. Пусто — регионов агентов нет.
+    "AGENT_REGIONS": "",
+    // Машины регионов агентов в Yandex Cloud (регион=id ВМ): агент выключает машину после простоя,
+    // Worker будит её через Compute API, когда в регион приходит прогон (src/yandex.ts, секрет YC_SA_KEY).
+    // Региона здесь нет — его машина считается постоянной.
+    "AGENT_VMS": "",
+    // Жёсткие потолки сервиса: ключ не может получить больше, прогон не может запросить больше.
+    "HARD_MAX_RPS": "1000",
+    "HARD_MAX_DURATION_S": "10800",
+    // CLI capacitylab-load: последняя версия (CLI предлагает обновиться) и минимальная (ниже — 426).
+    // CLI_LATEST_VERSION назначает деплой main (scripts/deploy-release.sh); здесь — для локальной разработки.
+    // CLI_MIN_VERSION поднимают руками.
+    "CLI_LATEST_VERSION": "0.38.1",
+    // 0.37.0: summary в API — capacitylab.summary/2 (own-generator, задача 3).
+    "CLI_MIN_VERSION": "0.37.0",
+    // Origin этого Worker.
+    "APP_ORIGIN": "https://app.capacitylab.dev"
+  },
+  "secrets": { "required": ["ADMIN_TOKEN", "FLY_API_TOKEN"] },
+  "observability": { "enabled": true }
+}

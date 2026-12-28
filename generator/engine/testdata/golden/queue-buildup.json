@@ -1,0 +1,261 @@
+{
+ "cases": [
+  {
+   "name": "two-windows-are-not-enough",
+   "floorMs": 5,
+   "windows": [
+    {
+     "p95Ms": 100,
+     "rps": 100,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 200,
+     "rps": 100,
+     "inFlightAvg": 1
+    }
+   ],
+   "expect": false
+  },
+  {
+   "name": "three-rising-windows",
+   "floorMs": 5,
+   "windows": [
+    {
+     "p95Ms": 100,
+     "rps": 100,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 120,
+     "rps": 100,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 140,
+     "rps": 100,
+     "inFlightAvg": 1
+    }
+   ],
+   "expect": true
+  },
+  {
+   "name": "three-windows-with-a-tie",
+   "floorMs": 5,
+   "windows": [
+    {
+     "p95Ms": 100,
+     "rps": 100,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 120,
+     "rps": 100,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 120,
+     "rps": 100,
+     "inFlightAvg": 1
+    }
+   ],
+   "expect": false
+  },
+  {
+   "name": "four-windows-with-one-tie",
+   "floorMs": 5,
+   "windows": [
+    {
+     "p95Ms": 100,
+     "rps": 100,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 120,
+     "rps": 100,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 120,
+     "rps": 100,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 140,
+     "rps": 100,
+     "inFlightAvg": 1
+    }
+   ],
+   "expect": true
+  },
+  {
+   "name": "four-windows-with-one-falling-pair",
+   "floorMs": 5,
+   "windows": [
+    {
+     "p95Ms": 100,
+     "rps": 100,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 130,
+     "rps": 100,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 120,
+     "rps": 100,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 150,
+     "rps": 100,
+     "inFlightAvg": 1
+    }
+   ],
+   "expect": false
+  },
+  {
+   "name": "only-the-last-four-windows-count",
+   "floorMs": 5,
+   "windows": [
+    {
+     "p95Ms": 500,
+     "rps": 100,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 100,
+     "rps": 100,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 110,
+     "rps": 100,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 120,
+     "rps": 100,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 130,
+     "rps": 100,
+     "inFlightAvg": 1
+    }
+   ],
+   "expect": true
+  },
+  {
+   "name": "rise-below-the-floor",
+   "floorMs": 5,
+   "windows": [
+    {
+     "p95Ms": 20,
+     "rps": 100,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 22,
+     "rps": 100,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 24,
+     "rps": 100,
+     "inFlightAvg": 1
+    }
+   ],
+   "expect": false
+  },
+  {
+   "name": "rise-below-five-percent",
+   "floorMs": 5,
+   "windows": [
+    {
+     "p95Ms": 1000,
+     "rps": 100,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 1010,
+     "rps": 100,
+     "inFlightAvg": 1
+    },
+    {
+     "p95Ms": 1040,
+     "rps": 100,
+     "inFlightAvg": 1
+    }
+   ],
+   "expect": false
+  },
+  {
+   "name": "busy-stage-with-growing-in-flight",
+   "floorMs": 5,
+   "windows": [
+    {
+     "p95Ms": 100,
+     "rps": 100,
+     "inFlightAvg": 20
+    },
+    {
+     "p95Ms": 120,
+     "rps": 100,
+     "inFlightAvg": 24
+    },
+    {
+     "p95Ms": 140,
+     "rps": 100,
+     "inFlightAvg": 28
+    }
+   ],
+   "expect": true
+  },
+  {
+   "name": "busy-stage-with-steady-in-flight",
+   "floorMs": 5,
+   "windows": [
+    {
+     "p95Ms": 100,
+     "rps": 100,
+     "inFlightAvg": 20
+    },
+    {
+     "p95Ms": 120,
+     "rps": 100,
+     "inFlightAvg": 20.5
+    },
+    {
+     "p95Ms": 140,
+     "rps": 100,
+     "inFlightAvg": 20.9
+    }
+   ],
+   "expect": false
+  },
+  {
+   "name": "busy-stage-with-unsteady-throughput",
+   "floorMs": 5,
+   "windows": [
+    {
+     "p95Ms": 100,
+     "rps": 100,
+     "inFlightAvg": 20
+    },
+    {
+     "p95Ms": 120,
+     "rps": 130,
+     "inFlightAvg": 24
+    },
+    {
+     "p95Ms": 140,
+     "rps": 90,
+     "inFlightAvg": 28
+    }
+   ],
+   "expect": false
+  }
+ ]
+}

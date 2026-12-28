@@ -1,0 +1,4 @@
+# There are no useful defaults: a run has its own plan and key. Make this file for every run and keep it out of git:
+#   capacitylab-load-enterprise k8s LOAD --parts 5 --image registry.corp/loadgen:2.4.0 --values > run-values.yaml
+#   helm install run-1 enterprise/chart -f run-values.yaml
+runId: ""

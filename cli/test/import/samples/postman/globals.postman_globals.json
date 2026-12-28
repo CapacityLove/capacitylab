@@ -1,0 +1,25 @@
+{
+	"id": "e",
+	"name": "globals.postman_globals",
+	"values": [
+		{
+			"key": "who",
+			"value": "globals",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "region",
+			"value": "globals",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "onlyGlobal",
+			"value": "g1",
+			"type": "default",
+			"enabled": true
+		}
+	],
+	"_postman_variable_scope": "globals"
+}

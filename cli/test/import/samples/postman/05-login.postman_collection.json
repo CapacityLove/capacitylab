@@ -1,0 +1,153 @@
+{
+	"info": {
+		"_postman_id": "5b1c0de0-0000-4000-8000-000000000005",
+		"name": "Вход",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Покупка",
+			"item": [
+				{
+					"name": "Вход",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "https://shop.example.com/api/login",
+							"path": [
+								"api",
+								"login"
+							],
+							"protocol": "https",
+							"host": [
+								"shop",
+								"example",
+								"com"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"login\": \"ann@example.com\",\n  \"password\": \"Pw-ann-2025!\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const answer = pm.response.json();",
+									"pm.test(\"вошли\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+									"pm.collectionVariables.set(\"token\", answer.token);",
+									"pm.environment.set(\"userId\", pm.response.json().user.id);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Товар",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "https://shop.example.com/api/products/42",
+							"path": [
+								"api",
+								"products",
+								"42"
+							],
+							"protocol": "https",
+							"host": [
+								"shop",
+								"example",
+								"com"
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"var jsonData = JSON.parse(responseBody);",
+									"tests[\"есть товар\"] = jsonData.id === 42;",
+									"postman.setEnvironmentVariable(\"sku\", jsonData.id);",
+									"pm.expect(pm.response.responseTime).to.be.below(500);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Заказ",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "https://shop.example.com/api/orders",
+							"path": [
+								"api",
+								"orders"
+							],
+							"protocol": "https",
+							"host": [
+								"shop",
+								"example",
+								"com"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"user\": {{userId}}, \"sku\": \"{{sku}}\", \"text\": \"для {{sku}}\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"ok\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "token",
+			"value": ""
+		}
+	]
+}

@@ -1,0 +1,155 @@
+{
+  "schema": "capacitylab.otel-names/1",
+  "metrics": [
+    {
+      "name": "http.client.request.duration",
+      "kind": "histogram",
+      "unit": "s",
+      "prometheus": "http_client_request_duration_seconds",
+      "attributes": [
+        "http.request.method",
+        "server.address",
+        "url.template",
+        "http.response.status_code",
+        "error.type",
+        "capacitylab.workflow",
+        "capacitylab.step",
+        "capacitylab.stage"
+      ],
+      "what": "requests, from sending to the last byte; `error.type` is the summary's failure reason: a status, `check`, `timeout`, `no_response`; the Blood engine puts the network code there instead of `timeout` and `no_response`: `connect_refused`, `dns_timeout`, `body_cut`, …; each point's exemplar is the slowest request of that second, with its trace id"
+    },
+    {
+      "name": "capacitylab.request.intended_duration",
+      "kind": "histogram",
+      "unit": "s",
+      "prometheus": "capacitylab_request_intended_duration_seconds",
+      "attributes": [
+        "capacitylab.workflow",
+        "capacitylab.step",
+        "capacitylab.stage"
+      ],
+      "what": "from the moment the schedule planned the request (a first step includes the wait for a free slot): what a user would have waited"
+    },
+    {
+      "name": "capacitylab.group.duration",
+      "kind": "histogram",
+      "unit": "s",
+      "prometheus": "capacitylab_group_duration_seconds",
+      "attributes": [
+        "capacitylab.workflow",
+        "capacitylab.group",
+        "capacitylab.outcome"
+      ],
+      "what": "one finished pass of a group of steps (load-format.md, `group`), pauses included; `capacitylab.group` is the path, e.g. `checkout/pay`, `capacitylab.outcome` is `completed`, `failed`, `refused` or `cut`. The Blood engine only"
+    },
+    {
+      "name": "capacitylab.group.response",
+      "kind": "histogram",
+      "unit": "s",
+      "prometheus": "capacitylab_group_response_seconds",
+      "attributes": [
+        "capacitylab.workflow",
+        "capacitylab.group",
+        "capacitylab.outcome"
+      ],
+      "what": "the part of that pass spent waiting for answers"
+    },
+    {
+      "name": "dns.lookup.duration",
+      "kind": "histogram",
+      "unit": "s",
+      "prometheus": "dns_lookup_duration_seconds",
+      "attributes": [
+        "server.address"
+      ],
+      "what": "DNS lookups of new connections"
+    },
+    {
+      "name": "http.client.connection.duration",
+      "kind": "histogram",
+      "unit": "s",
+      "prometheus": "http_client_connection_duration_seconds",
+      "attributes": [
+        "server.address"
+      ],
+      "what": "connect plus TLS of new connections"
+    },
+    {
+      "name": "capacitylab.iterations",
+      "kind": "sum",
+      "unit": "{iteration}",
+      "prometheus": "capacitylab_iterations_total",
+      "attributes": [
+        "capacitylab.stage"
+      ],
+      "what": "iterations started: the stage's delivered rate"
+    },
+    {
+      "name": "capacitylab.dispatch.delay",
+      "kind": "histogram",
+      "unit": "s",
+      "prometheus": "capacitylab_dispatch_delay_seconds",
+      "attributes": [],
+      "what": "how late the generator sent a planned iteration"
+    },
+    {
+      "name": "capacitylab.slot.wait",
+      "kind": "histogram",
+      "unit": "s",
+      "prometheus": "capacitylab_slot_wait_seconds",
+      "attributes": [],
+      "what": "the wait for a free slot (`--max-vus`)"
+    },
+    {
+      "name": "capacitylab.in_flight",
+      "kind": "gauge",
+      "unit": "{iteration}",
+      "prometheus": "capacitylab_in_flight",
+      "attributes": [],
+      "what": "iterations in flight"
+    },
+    {
+      "name": "capacitylab.generator.cpu",
+      "kind": "gauge",
+      "unit": "1",
+      "prometheus": "capacitylab_generator_cpu_ratio",
+      "attributes": [],
+      "what": "CPU utilization of the generator's machine, a share 0…1"
+    },
+    {
+      "name": "capacitylab.generator.memory",
+      "kind": "gauge",
+      "unit": "MiBy",
+      "prometheus": "capacitylab_generator_memory_mebibytes",
+      "attributes": [],
+      "what": "resident memory of the generator"
+    },
+    {
+      "name": "capacitylab.generator.sched_p99",
+      "kind": "gauge",
+      "unit": "ms",
+      "prometheus": "capacitylab_generator_sched_p99_milliseconds",
+      "attributes": [],
+      "what": "p99 of the generator's own delay in running what is due"
+    }
+  ],
+  "resource": [
+    "service.name",
+    "service.instance.id",
+    "cloud.region",
+    "capacitylab.run.id",
+    "capacitylab.run.tags"
+  ],
+  "resourcePrefixes": [
+    "capacitylab.tag."
+  ],
+  "attributePrefixes": [
+    "capacitylab.label."
+  ],
+  "events": [
+    "capacitylab.run_started",
+    "capacitylab.stage_started",
+    "capacitylab.slo_breached",
+    "capacitylab.run_finished"
+  ]
+}

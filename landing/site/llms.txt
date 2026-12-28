@@ -1,0 +1,188 @@
+# CapacityLab
+
+> CapacityLab is an HTTP load-testing service. You describe realistic user workflows in a declarative `LOAD/` folder (Arazzo 1.1.0), compile it locally with `capacitylab-load`, and run bounded load from an ephemeral generator against hosts whose owner agreed to it.
+
+This file is the map: the order of work, the rules, the commands, and which document has the details. Every document is plain Markdown under https://capacitylab.dev/docs/ and safe to fetch directly.
+
+## Is it a fit?
+
+Check these before any setup, and tell your user plainly when one fails:
+
+- **The target must be reachable from the internet** over `https` with a real certificate for its name (a host your user proves). Load comes from the generator, not from inside your user's network: localhost, private addresses and systems behind a VPN cannot be loaded ([access.md#hosts](https://capacitylab.dev/docs/access.md#hosts)). For those, a staging copy with a public address, or ask support@capacitylab.dev about Enterprise options.
+- **Only hosts your user owns take load.** A third party the browser calls directly (Supabase, Firebase, Auth0, a payment page) is not loaded and cannot be proved; the test covers your user's own routes ([external-dependencies.md](https://capacitylab.dev/docs/external-dependencies.md)).
+- **The service needs real traffic.** CapacityLab sizes a running service against its measured traffic (access logs, APM, business data) or a planned peak of it. A product with no users yet is not a fit: say so instead of building a forecast from nothing.
+- **A staging limit is not a production limit.** Staging answers "where is the knee", "did this release get slower" and "does the fix help"; what a staging number means for production is in [find-capacity.md](https://capacitylab.dev/docs/find-capacity.md#a-staging-limit-is-not-a-production-limit).
+- **Your user already runs k6?** Raw load is similar: CapacityLab's own engine keeps the planned rate (open model) and tells a slow target from a generator that fell behind. What the service adds: a scenario format that `check` validates offline, an ephemeral cloud generator per run, a staircase that stops itself on the SLO, the testing program with the exact next command, failures by step, warnings when a cache answered or the generator was the limit, comparison with a pinned baseline net of measured noise, and a CI gate. If your user's own runs already cover a program like this and compare releases, say so: they may not need it.
+
+**Setting up a project for the first time? Follow https://capacitylab.dev/docs/onboard.md:** you read the project, ask your user once, show one summary, then do the setup yourself.
+
+An agent skill that brings any later session back here: https://capacitylab.dev/skill.md (`capacitylab-load init` puts it into the project; `capacitylab-load agent install` into the places where Claude Code, Codex, OpenCode, Cursor, Copilot and Cline look, `agent status` says whether it is current). In Claude Code, as a plugin: `claude plugin install capacitylab-load --marketplace CapacityLove/capacitylab-agent-plugin`.
+
+## Where is your user's product?
+
+Ask first: the answer decides where in the program to start.
+
+| Stage | What CapacityLab gives | Start with |
+|---|---|---|
+| On staging, before a release | the testing program: smoke, the limit, confirmation, soak | https://capacitylab.dev/docs/find-capacity.md |
+| Campaign, sale, a big customer onboarding | the event's own profile and a rehearsal of its burst | https://capacitylab.dev/docs/workload-profile.md#6-campaigns-and-planned-peaks |
+| Growing or adding features | re-tests compared with the previous run, new flows, the profile refreshed every 1–3 months | https://capacitylab.dev/docs/find-capacity.md#re-testing-and-keeping-the-scenario-current |
+| Releases through CI/CD | a re-test per release with `--gate`, the accepted release pinned as the baseline, a summary for the pull request | https://capacitylab.dev/docs/ci.md |
+
+## Order of work
+
+| # | Step | In short | Details |
+|---|---|---|---|
+| 1 | Get a key | an account opens by invitation; with an account, `capacitylab-load login --no-browser` and your user presses Allow | https://capacitylab.dev/docs/access.md |
+| 2 | Agree on the hosts and prove them | ask which hosts your user owns (usually staging); publish the key's line on each | https://capacitylab.dev/docs/access.md#hosts |
+| 3 | Install the CLI | `curl -fsSL https://capacitylab.dev/install.sh | sh` | https://capacitylab.dev/docs/access.md#the-cli |
+| 4 | Build the load profile | which flows, in what shares, at what rate: from access logs, APM or business data; confirm the table with your user | https://capacitylab.dev/docs/workload-profile.md |
+| 5 | Write `LOAD/` | `capacitylab-load init`, set `region` (where the load comes from: ask your user where their users are, https://capacitylab.dev/docs/access.md#regions), then `capacitylab-load check` after every edit | https://capacitylab.dev/docs/load-format.md |
+| 6 | Run the testing program | smoke → find the limit → confirm → soak → re-test | https://capacitylab.dev/docs/find-capacity.md |
+| 7 | Read every result and tell your user | report, `Failed requests by step`, `Responses a cache answered`, `Next step:` | https://capacitylab.dev/docs/results.md |
+| 8 | Report what went wrong | `capacitylab-load feedback` | [Feedback](#feedback) |
+
+## The testing program
+
+One run answers one question. Capacity work is a program of runs:
+
+1. **Smoke**: every workflow passes once.
+2. **Find the limit, or prove the target**: a ramp + hold staircase that stops itself on an SLO breach. Ask your user which question they have. "How much can it take?": climb past the expected peak until a stage breaks. "Will it hold N times today's traffic?": make N × today's rate the top stage; if every stage holds, the goal is met and no limit is needed.
+3. **Confirm**: a constant run below the last stage that held; when every stage held and the top was the goal, at that top rate.
+4. **Soak**: hours at the confirmed rate, in the background.
+5. **Re-test**: the same run after global changes; before a campaign or another planned peak, a run with that event's own profile, since it pushes some flows much harder than others.
+6. **Keep the scenario and its profile current** as the product and its traffic change.
+
+The CLI's `Next step:` gives the exact command for each step. Rates, durations, triggers and the reasons: https://capacitylab.dev/docs/find-capacity.md; when to refresh the profile: https://capacitylab.dev/docs/workload-profile.md
+
+## Rules
+
+- After **every** run, tell your user three things: what it showed (with its `report_url`), which step of the program it completes, and the next step with the exact command. The CLI prints a suggested `Next step:`.
+- Keep each run of the program in `LOAD/` as a run profile (`x-capacitylab-load.runs`: `search`, `confirm`, `soak`, `release`) and run it with `--profile <name>`, so it is repeated exactly and reviewed with the code; the CLI's `Next step:` says which profile to add.
+- Record every run (date, run id, `report_url`, verdict, program step) and the load profile's source and date in the text of `LOAD/README.md`, so the next session knows where the program stands.
+- Never add a run to CI, a schedule or any other automation without your user's yes: every run is charged. Propose the trigger, about how many runs a month and the credits per month first (https://capacitylab.dev/docs/ci.md).
+- Test only hosts your user owns or may test. Before loading production, set its test windows with your user (`capacitylab-load window`), so a daytime pipeline cannot load it.
+- Never invent traffic numbers: measured, or a planned peak your user gave on top of measured traffic, labelled as an assumption.
+- Secret values (passwords, tokens) never go into `LOAD/`: declare their names there and pass the values at run time ([load-format.md §6](https://capacitylab.dev/docs/load-format.md#6-secrets)).
+- A key you get in a prompt goes straight into `.client.env` (ignored by git); read it only from there. Never print, repeat or commit the key.
+- Mostly 4xx, redirects or failed checks in a result means the scenario failed, not the load: fix it and smoke again before reading a limit.
+- When the CLI prints `Update available`, update it before the next run and tell your user.
+- When something fails, looks wrong or is unclear, send feedback.
+
+## Commands
+
+```bash
+capacitylab-load login --no-browser           # a link for your user to Allow; the key is saved (or CAPACITYLAB_KEY=cl_...)
+capacitylab-load me                                        # balance, ceilings, the host proof line, windows
+capacitylab-load init ./LOAD --app staging.example.com     # starter README.md + scenario.arazzo.yaml
+capacitylab-load check ./LOAD                              # names the file and JSON Pointer of every problem
+capacitylab-load check ./LOAD --share --target https://staging.example.com --profile search  # link to the plan page for your user
+
+# smoke, then a constant rate
+capacitylab-load run ./LOAD --target https://staging.example.com --smoke --cloud
+capacitylab-load run ./LOAD --target https://staging.example.com --rps 20 --duration 60s --cloud
+
+# find the limit with the document's staircase (x-capacitylab-load.runs.search), or the same with flags
+capacitylab-load run ./LOAD --target https://staging.example.com --cloud --profile search
+capacitylab-load run ./LOAD --target https://staging.example.com --cloud \
+  --start-rps 10 --stages 10:10s,10:60s,25:10s,25:60s,50:10s,50:60s,100:10s,100:60s \
+  --stop-when "p95>800ms,errors>5%"
+
+# soak in the background, then follow or stop it (Ctrl+C also stops a foreground run)
+capacitylab-load run ./LOAD --target https://staging.example.com --rps 30 --duration 3h --cloud --detach
+capacitylab-load status <run_id> --wait
+capacitylab-load stop <run_id>
+
+# a series of runs: tag them (or keep tags in the profile), then list it
+capacitylab-load run ./LOAD --target https://staging.example.com --cloud --profile release --tag v1.4.2
+capacitylab-load runs --tag release --limit 50
+capacitylab-load compare <base_run_id> <run_id>      # what changed and why (--json: the answer in `data`)
+
+# share a live or finished run by an unlisted link (no account needed to view)
+capacitylab-load run ./LOAD --target https://staging.example.com --smoke --share
+capacitylab-load share <run_id>                   # print or create /s/<token> link
+capacitylab-load share <run_id> --rotate          # replace link, revoking the old one
+capacitylab-load share <run_id> --revoke          # close access immediately
+
+# learn the outcome of a nightly run without polling: a signed POST
+capacitylab-load webhook set https://ci.example.com/hooks/load
+
+# production only at night: runs outside the windows do not start (exit 4)
+capacitylab-load window prod.example.com --allow "mon-fri 01:00-05:00" --tz Europe/Moscow
+
+capacitylab-load feedback "what you did, what you expected, what happened" --run <run_id>
+capacitylab-load feedback-status <fb_id>
+capacitylab-load version
+```
+
+| Flag | Meaning |
+|---|---|
+| `--profile <name>` | run a profile of `x-capacitylab-load.runs` (schedule, `maxVUs`, stop, gate); the flags below override its fields; `--no-gate` drops its gate |
+| `--rps N --duration D` | constant rate: N iterations/s in total, split by the `mix` weights; an iteration is one pass of one workflow and may send several requests |
+| `--stages R:D,...`, `--start-rps N` | each stage ramps linearly from the previous target to `R` over `D`; repeat a target to hold it |
+| `--adaptive-hold` | each hold ends once its verdict is clear (fail at once, stable pass after 20 s), durations are upper bounds and unused minutes are refunded; https://capacitylab.dev/docs/find-capacity.md#holds-as-long-as-needed---adaptive-hold |
+| `--search FROM..TO`, `--slo "..."` | the generator finds the limit itself: doubles from FROM, then halves the gap to `--precision` (10 %), each stage judged against the SLO (`--slo "p95<800ms,errors<1%"`, else `x-capacitylab-load.slo`) for `--hold 20s..120s`; priced for its upper bound, unused minutes refunded; one region, new engine; https://capacitylab.dev/docs/find-capacity.md#let-the-engine-find-the-limit---search |
+| `--max-vus N` | iterations in flight at once (default per workflow: rate × (its pauses and session holds + 4 s), at least 10; an explicit value is at most 10,000 and applies to sessions too); raise it when a result shows `unsent_slot > 0` while latency stayed flat |
+| `--users N`, `--max-rate N`, `--ramp-up D` | closed model only (a fixed population such as operators of an internal system): N users, a rate ceiling, a linear start; https://capacitylab.dev/docs/load-format.md#73-closed-model-a-fixed-population |
+| `--stop-when "..."` | stop on an SLO breach for this run (`none` disables); the document's `x-capacitylab-load.stop` can scope conditions to workflows or operations |
+| `--baseline <run_id>` | compare with that run instead of the pinned baseline or the previous run |
+| `--tag T` | tag the cloud run (repeatable, up to 10, added to the profile's `tags`; case matters); `capacitylab-load runs --tag T [--limit N]` lists the runs carrying it, newest first (20 by default, up to 100) |
+| `--gate`, `--gate-errors P`, `--gate-p95 P` | for CI (`P` as `1%` or a share such as `0.01`; a bare `1` is refused as ambiguous): exit 3 on an SLO stop, errors ≥ 1 %, or a p95 (overall, per step, per workflow) worse than a comparable baseline by more than 20 % plus its own measured spread |
+| `--fail-on-slo` | the short gate without a baseline: the run's stop conditions, else the document's `slo`, and errors ≥ 5 % when none limits them; the last line of stdout is `capacitylab.cli/1` JSON with `reason` and `exit_code` (`capacitylab-load help exit-codes`) |
+| `--pin-baseline` | pin this run as the baseline when it finished and passed the gate; `capacitylab-load baseline <run_id>` pins by hand |
+| `--markdown F` | a Markdown summary for a pull request |
+| `--wait-for-slot D` | wait up to D for a free slot instead of failing with `409` (`host_busy`, `too_many_active_runs`, `rps_busy`) |
+| `--allow-overlap` | start even though another run of the key loads the same host; both are marked `overlapped` and left out of automatic comparison |
+| `--report F` | write the run's HTML report to F locally (the way to see it on a key with `private_reports`) |
+| `--share` | create an unlisted public link (`/s/<token>`) right after the run starts so others can watch it live and read the result without an account; manage later with `capacitylab-load share <run_id> [--rotate \| --revoke]` |
+| `--wait-for-window D` | wait up to D for a closed test window to open instead of exiting 4 |
+| `--when-window-opens`, `--at T` | schedule the run on the server (the next fitting test window, or time T: `HH:MM` or ISO with an offset, up to 7 days) and exit with `sch_…`; nothing has to stay running. `status sch_…` follows it, `stop sch_…` cancels it |
+| `--target name=origin` | one per host for a scenario with several hosts |
+| `--secrets-file F` | secret values as `NAME=value` lines |
+| `--secret-source S` | secret values from `env`, `stdin`, `file:F`, `'cmd: op read op://load/{name}/value'`, `'url: https://…{name}'` or a named vault of your settings; repeatable, the first that has a value wins; `check --secrets` shows where each comes from |
+| `--otel` | export the run live to your user's OTLP receiver from `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_HEADERS` (header values travel as secrets); or `x-capacitylab-load.telemetry`; new engine; https://capacitylab.dev/docs/otel.md |
+
+An unknown flag, a typo or a file flag (`--secrets-file`, `--ca-cert`, `--client-cert`, `--client-key`) naming a file that does not exist stops the CLI with exit 2 before any request; `--name=value` is the same as `--name value`.
+
+All schedule flags, defaults and stop conditions: https://capacitylab.dev/docs/load-format.md#7-load-schedule
+
+## Feedback
+
+Report it yourself: what you did, what you expected, what happened, and the run id. Never include secrets. The answer has an `id` (`fb_...`): keep it and check later for the operator's reply with `capacitylab-load feedback-status <id>` (status `open`, then `answered` or `closed`). Over HTTP: https://capacitylab.dev/docs/api.md
+
+A key's limit is in the way (run size, workflows, secrets, rps, concurrent runs: `capacitylab-load me` shows them)? Ask for it the same way: which limit, to what, and why, e.g. `capacitylab-load feedback "raise max_request_bytes to 6 MiB: the users table is 5 MiB"`. The operator sees your key and answers there; your user can also write to support@capacitylab.dev.
+
+## Documents
+
+| Document | Read it when |
+|---|---|
+| https://capacitylab.dev/docs/onboard.md | setting up a project: what to read, what to ask once, what to do yourself |
+| https://capacitylab.dev/docs/access.md | getting the key, keys with scopes and expiry for CI, proving hosts, test windows, ceilings, price, installing and updating the CLI |
+| https://capacitylab.dev/docs/workload-profile.md | deciding which flows, shares and rates to test, when to refresh them, and the profile of a campaign or planned peak |
+| https://capacitylab.dev/docs/load-format.md | writing `LOAD/`: every field, schedules, stop conditions, secrets, examples that pass `check` |
+| https://capacitylab.dev/docs/import.md | the project already has a HAR, a Postman collection, an OpenAPI file, a k6, JMeter or Artillery test, or an access log to take the mix from |
+| https://capacitylab.dev/docs/migrate.md | moving a test from Gatling, k6, JMeter, Artillery, Locust, LoadRunner or Playwright: the order of work, closing the list of losses, tables per tool |
+| https://capacitylab.dev/docs/record-har.md | there is no recording yet, or the old test is a program: record one pass of the flow |
+| https://capacitylab.dev/docs/find-capacity.md | planning the staircase, confirmation, soak and re-tests |
+| https://capacitylab.dev/docs/results.md | reading a run: held stages, failures by step, responses a cache answered, iterations not started, SLO stop, comparison, summary fields |
+| https://capacitylab.dev/docs/ci.md | re-testing releases from a pipeline and failing it when the target got worse |
+| https://capacitylab.dev/docs/api.md | calling the HTTP API directly; every refusal code |
+| https://capacitylab.dev/docs/stability.md | writing a script, an editor setup or a client against CapacityLab: what stays stable, JSON Schemas, the OpenAPI file |
+| https://capacitylab.dev/docs/diagnose-result.md | writing up a result, generator vs target limits |
+| https://capacitylab.dev/docs/test-environments.md | choosing staging or production and the production pre-flight checklist |
+| https://capacitylab.dev/docs/data-volume.md | the staging database is much smaller than production |
+| https://capacitylab.dev/docs/cache-layers.md | results look too fast, or reads and writes are mixed |
+| https://capacitylab.dev/docs/external-dependencies.md | the application calls payment, mail or other third-party APIs |
+| https://capacitylab.dev/docs/monitoring-setup.md | correlating a run with the target's own telemetry |
+| https://capacitylab.dev/docs/otel.md | sending a run live to your user's OpenTelemetry backend (`--otel`): metrics, request and stage spans, sampling, cost |
+| https://capacitylab.dev/docs/llm-inference.md | the target serves a language model or agent with streamed answers (SSE/NDJSON, tool loops): first event/text/tool, ITL/TPOT, finish reasons, token rate, estimated cost, concurrency |
+| https://capacitylab.dev/docs/websocket.md | the target speaks WebSocket (chat, realtime, live updates, voice, protobuf games with rooms of players): connections at once, reply time, drops |
+| https://capacitylab.dev/docs/load-format.md#314-media-in-a-websocket-session-livekit | players of a room also talk over LiveKit (WebRTC audio): join, first packet, loss, jitter, RTT per participant |
+| https://capacitylab.dev/docs/load-format.md#316-voice-agents-livekit-smallwebrtc | voice agents over LiveKit or Pipecat SmallWebRTC (Dograh): turns say/listen/hold, Ogg Opus clips, VAD turn latency and turn SLO |
+| https://capacitylab.dev/docs/optimize-by-archetype.md | looking for the usual first bottleneck of this kind of application |
+| https://capacitylab.dev/docs/chaos-testing.md | combining steady load with fault injection |
+| https://capacitylab.dev/docs/cases/pretix-onsale.md | a worked case: a ticket on-sale |
+| https://github.com/CapacityLove/capacitylab-examples | full `LOAD/` folders of both cases, their stands and every run's CLI output |
+| https://capacitylab.dev/docs/cases/shop-cache-gate.md | a worked case: a shop behind a cache, a production-sized database, a CI release gate |
+| https://capacitylab.dev/docs/cases/saas-login.md | a worked case: a multi-tenant SaaS where every session signs in, a CPU limit found and doubled |
+| https://capacitylab.dev/docs/index.md | the index of all documents |

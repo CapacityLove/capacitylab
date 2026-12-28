@@ -1,0 +1,27 @@
+{
+	"info": {
+		"_postman_id": "5b1c0de0-0000-4000-8000-000000000006",
+		"name": "Старый вид v2.0",
+		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Список",
+			"request": {
+				"url": "https://shop.example.com/api/orders?state=open&limit=10",
+				"method": "GET",
+				"header": "X-Client: shop\nAccept: application/json",
+				"auth": {
+					"type": "bearer",
+					"bearer": {
+						"token": "Old-Format-Token-9"
+					}
+				}
+			}
+		},
+		{
+			"name": "Короткий вид",
+			"request": "https://shop.example.com/catalog"
+		}
+	]
+}

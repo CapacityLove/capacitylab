@@ -1,0 +1,40 @@
+# Load test with CapacityLab. Every run is charged: it starts by hand (Trigger Pipeline, load-test: true) or on a release
+# tag, not on every push. CAPACITYLAB_KEY and the secrets {{folder}}/ declares: variables of the context `load-test`.
+# Leave "Pass secrets to builds from forked pull requests" off.
+version: 2.1
+parameters:
+  load-test: { type: boolean, default: false }
+  profile: { type: string, default: release }
+jobs:
+  load-test:
+    docker: [{ image: cimg/base:stable }]
+    environment:
+      LOAD_PROFILE: << pipeline.parameters.profile >>
+    steps:
+      - checkout
+      - run:
+          name: Install capacitylab-load {{version}}
+          command: curl -fsSL https://capacitylab.dev/install.sh | sh -s -- --version {{version}}
+      - run:
+          name: Load test
+          no_output_timeout: 2h # longer than the run and the wait for its slot
+          # exec: a cancelled job reaches the CLI, and it stops the run.
+          command: |
+            mkdir -p results/capacitylab
+            exec "$HOME/.local/bin/capacitylab-load" run ./{{folder}} --cloud --profile "$LOAD_PROFILE" \
+              --tag "$CIRCLE_SHA1" --wait-for-slot 30m \
+              --markdown results/capacitylab.md --summary results/capacitylab.json --junit results/capacitylab/results.xml
+      - store_test_results: { path: results }
+      - store_artifacts: { path: results }
+workflows:
+  by-hand:
+    when: << pipeline.parameters.load-test >>
+    jobs:
+      - load-test: { context: load-test, serial-group: << pipeline.project.slug >>/load-test }
+  release:
+    unless: << pipeline.parameters.load-test >>
+    jobs:
+      - load-test:
+          context: load-test
+          serial-group: << pipeline.project.slug >>/load-test # one run against the stand at a time
+          filters: { branches: { ignore: /.*/ }, tags: { only: /^v.*/ } }

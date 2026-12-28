@@ -1,0 +1,68 @@
+{
+	"info": {
+		"_postman_id": "5b1c0de0-0000-4000-8000-000000000002",
+		"name": "Переменные",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Кто",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "X-Who",
+						"value": "{{who}}"
+					},
+					{
+						"key": "X-Region",
+						"value": "{{region}}"
+					},
+					{
+						"key": "X-Global",
+						"value": "{{onlyGlobal}}"
+					},
+					{
+						"key": "X-Collection",
+						"value": "{{onlyCollection}}"
+					},
+					{
+						"key": "X-Nested",
+						"value": "<{{nested}}>"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/api/products/1",
+					"path": [
+						"api",
+						"products",
+						"1"
+					],
+					"host": [
+						"{{baseUrl}}"
+					]
+				}
+			},
+			"response": []
+		}
+	],
+	"variable": [
+		{
+			"key": "who",
+			"value": "collection"
+		},
+		{
+			"key": "onlyCollection",
+			"value": "c1"
+		},
+		{
+			"key": "baseUrl",
+			"value": "https://wrong.example.com"
+		},
+		{
+			"key": "region",
+			"value": "collection",
+			"disabled": true
+		}
+	]
+}

@@ -1,0 +1,16 @@
+# Only enterprise/Dockerfile builds from the repository root: this lets in exactly what it copies
+# (cli/test/enterprise-binary.test.ts compares).
+*
+!package.json
+!bun.lock
+!cli
+!shared
+!public/ui.css
+!public/report-view.js
+!landing/site/skill.md
+!generator/engine
+cli/dist
+cli/test
+cli/e2e
+generator/engine/testdata
+**/node_modules
