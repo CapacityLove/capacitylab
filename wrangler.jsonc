@@ -3,7 +3,8 @@
   "name": "capacitylab-edge",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-02",
-  // Один адрес сервиса. Адреса *.workers.dev и preview выключены, чтобы у API не было второго входа.
+  // Первый адрес — API для CLI, агентов и машин, второй — страницы для людей (src/origins.ts). Адреса *.workers.dev
+  // и preview выключены, чтобы у API не было второго входа.
   "routes": [
     { "pattern": "api.capacitylab.dev", "custom_domain": true },
     { "pattern": "app.capacitylab.dev", "custom_domain": true }
@@ -15,13 +16,17 @@
   // Worker страниц и API — рядом с основной базой D1 (FRA, регион EEUR): страница делает два-три круга
   // к D1 подряд, и из дальней точки каждый стоил ~60 мс. Статика по-прежнему отдаётся с ближней точки.
   // Smart Placement не годится: при малом трафике ему не из чего выбрать.
-  "placement": { "region": "aws:eu-central-1", "mode": "smart" },
+  "placement": { "region": "aws:eu-central-1" },
   // database_id и bucket_name не заданы намеренно: первый `wrangler deploy` сам создаёт
   // D1 и R2; дальше они находятся по имени (идентификаторы сюда не дописываются).
   "d1_databases": [
     { "binding": "DB", "database_name": "capacitylab-edge", "migrations_dir": "migrations" }
   ],
   "r2_buckets": [{ "binding": "REPORTS" }],
+  // Письма с кодом входа: Cloudflare Email Sending, только с этого адреса.
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["login@capacitylab.dev"] }],
+  // The credits model's Worker (credits/worker), deployed by the same stack. Only this Worker reaches it.
+  "services": [{ "binding": "CREDITS", "service": "capacitylab-credits" }],
   "durable_objects": {
     "bindings": [{ "name": "RUN_COORDINATOR", "class_name": "RunCoordinator" }]
   },
@@ -35,7 +40,8 @@
   "ratelimits": [
     { "name": "API_LIMIT", "namespace_id": "2001", "simple": { "limit": 300, "period": 60 } },
     { "name": "RUNS_LIMIT", "namespace_id": "2002", "simple": { "limit": 20, "period": 60 } },
-    { "name": "METRICS_LIMIT", "namespace_id": "2003", "simple": { "limit": 60, "period": 60 } }
+    { "name": "METRICS_LIMIT", "namespace_id": "2003", "simple": { "limit": 60, "period": 60 } },
+    { "name": "ADDRESS_LIMIT", "namespace_id": "2004", "simple": { "limit": 3000, "period": 60 } }
   ],
   // Раз в минуту: закрыть прогоны, чей генератор не стартовал или не вернул результат.
   "triggers": { "crons": ["* * * * *"] },
@@ -45,6 +51,9 @@
     // Тег здесь — только для локальной разработки: деплой main сам назначает тег v<номер коммита>
     // и пишет его сюда в рабочей копии CI (scripts/deploy-release.sh). В PR тег не поднимать.
     "FLY_IMAGE": "registry.fly.io/capacitylab-gen:v43",
+    // sha256 архива generator/ под тегом FLY_IMAGE (agent-bundles/<тег>.tgz в R2): агент сверяет с ним архив
+    // до распаковки. Здесь — только для локальной разработки и тестов: деплой считает его сам.
+    "AGENT_BUNDLE_SHA256": "0000000000000000000000000000000000000000000000000000000000000000",
     // Изолированное приложение Fly со статическим egress IP (отдельно от capacitylab-gen,
     // чтобы не наложить 1024-сокетный лимит Fly на обычных клиентов). Его образ деплой собирает
     // из generator/Dockerfile.static под тем же тегом, что FLY_IMAGE.
@@ -54,7 +63,8 @@
     // Регионы, где у FLY_STATIC_APP выделен статический egress IP (`fly ips allocate-egress`). Ключ со
     // static_egress запускается только отсюда (иначе 422 region_unsupported); без региона — из первого.
     "STATIC_EGRESS_REGIONS": "fra",
-    "STATIC_EGRESS_IPS": "{\"fra\":{\"ipv4\":[\"209.71.118.65\"],\"ipv6\":[\"2a09:8280:e612:1:0:251:1c50:0\"]}}",
+    // Их адреса: `capacitylab-load egress` печатает этот список, клиенты вносят его в экран. Менять — предупредив за 14 дней.
+    "STATIC_EGRESS_IPS": "{\"fra\":{\"ipv4\":[\"203.0.113.65\"],\"ipv6\":[\"2001:db8::65\"]}}",
     // Регионы Fly, из которых клиент может запустить прогон (коды `fly platform regions`). Умолчания
     // нет: регион называет каждый запрос. Регион без свободных машин отвечает отказом запуска,
     // и прогон закрывается с полным возвратом. 2026-12-11 Fly оставил 6 регионов, остальные deprecated.
@@ -62,22 +72,43 @@
     // Регионы без Fly: своя машина с агентом (agent/), который забирает задания через POST /agent/poll
     // по секрету AGENT_TOKEN. «mow» (Москва, Yandex Cloud) выключен 2026-12-13, «ovb» (Новосибирск) — 2026-12-11. Пусто — регионов агентов нет.
     "AGENT_REGIONS": "",
+    // Тёплый пул Fly: `регион:размер=число` через запятую, например `fra:1x=2`.
+    // Пусто — пула нет, машины создаются под каждый прогон. Регион — из FLY_REGIONS и не регион агента.
+    "FLY_WARM_POOL": "fra:1x=2",
+    // Образ генератора на Blood в приложении FLY_APP, например
+    // registry.fly.io/capacitylab-gen:blood-<версия>. Пусто — движка в облаке нет: все ключи на Go, включить его
+    // ключу нельзя. С образом Blood получают только ключи, которым его включил оператор (`op key:engine`).
+    "BLOOD_IMAGE": "",
+    // Свой тёплый пул образа Blood, запись та же, что у FLY_WARM_POOL. Без BLOOD_IMAGE не действует.
+    "BLOOD_WARM_POOL": "",
     // Машины регионов агентов в Yandex Cloud (регион=id ВМ): агент выключает машину после простоя,
     // Worker будит её через Compute API, когда в регион приходит прогон (src/yandex.ts, секрет YC_SA_KEY).
     // Региона здесь нет — его машина считается постоянной.
     "AGENT_VMS": "",
     // Жёсткие потолки сервиса: ключ не может получить больше, прогон не может запросить больше.
     "HARD_MAX_RPS": "1000",
+    // Потолок запросов/с одного прогона на Blood (src/target-limits.ts). 3000 — выключено: выше начинаются предел цели,
+    // подтверждение владения и согласие на цену, а ёмкость машины пока оценка.
+    "MAX_REQUEST_RATE": "3000",
     "HARD_MAX_DURATION_S": "10800",
     // CLI capacitylab-load: последняя версия (CLI предлагает обновиться) и минимальная (ниже — 426).
     // CLI_LATEST_VERSION назначает деплой main (scripts/deploy-release.sh); здесь — для локальной разработки.
     // CLI_MIN_VERSION поднимают руками.
-    "CLI_LATEST_VERSION": "0.38.1",
-    // 0.37.0: summary в API — capacitylab.summary/2 (own-generator, задача 3).
-    "CLI_MIN_VERSION": "0.37.0",
-    // Origin этого Worker.
-    "APP_ORIGIN": "https://app.capacitylab.dev"
+    "CLI_LATEST_VERSION": "0.39.976",
+    // 0.39.976: прежний CLI исполнял bunfig.toml текущей папки, и чужой код видел CAPACITYLAB_KEY.
+    "CLI_MIN_VERSION": "0.39.976",
+    // Покупка кредитов через Polar (src/polar.ts): адрес API и id пакета; секреты POLAR_ACCESS_TOKEN и
+    // POLAR_WEBHOOK_SECRET. Без любого из четырёх покупки нет. На prod — только https://api.polar.sh.
+    "POLAR_API": "",
+    "POLAR_PRODUCT_ID": "",
+    // Адреса API и страниц; на стенде их заменяют его домены (alchemy.run.ts).
+    "API_ORIGIN": "https://api.capacitylab.dev",
+    "APP_ORIGIN": "https://app.capacitylab.dev",
+    // Вход в кабинет (src/sign-in/). Id клиентов Google и GitHub публичные, их секреты — GOOGLE_CLIENT_SECRET и
+    // GITHUB_CLIENT_SECRET. AUTH_SECRET создаёт стек, руками его не кладут.
+    "GITHUB_CLIENT_ID": "example-github-client",
+    "GOOGLE_CLIENT_ID": "example-google-client.apps.googleusercontent.com"
   },
-  "secrets": { "required": ["ADMIN_TOKEN", "FLY_API_TOKEN"] },
+  "secrets": { "required": ["ADMIN_TOKEN", "FLY_API_TOKEN", "AUTH_SECRET", "GOOGLE_CLIENT_SECRET", "GITHUB_CLIENT_SECRET"] },
   "observability": { "enabled": true }
 }

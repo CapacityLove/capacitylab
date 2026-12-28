@@ -1,0 +1,17 @@
+# Агент региона без Fly: опрашивает Worker и запускает генератор юнитами systemd-run (agent/agent.py).
+[Unit]
+Description=CapacityLab generator agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/capacitylab-agent.env
+ExecStart=/usr/bin/python3 /opt/capacitylab/agent.py
+Restart=always
+RestartSec=5
+# Root нужен для systemd-run; домашние каталоги и общий /tmp агенту не нужны.
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

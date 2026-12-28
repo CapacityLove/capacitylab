@@ -1,7 +1,7 @@
 {
   "name": "capacitylab",
   "private": true,
-  "license": "Apache-2.0",
+  "license": "SEE LICENSE IN README.md",
   "type": "module",
   "scripts": {
     "build": "sh scripts/build.sh",
@@ -10,7 +10,16 @@
     "typecheck": "tsc -p cli/tsconfig.json --noEmit && effect-tsgo diagnostics --project cli/tsconfig.json --strict --severity error,warning",
     "format": "biome format --write",
     "format:check": "biome format",
-    "engine": "sh scripts/check-engine.sh"
+    "engine": "sh scripts/check-engine.sh",
+    "dev": "wrangler dev",
+    "types": "wrangler types",
+    "db:generate": "drizzle-kit generate",
+    "db:check": "drizzle-kit check",
+    "migrate:local": "wrangler d1 migrations apply DB --local",
+    "prove": "vitest run -c credits/vitest.prove.config.ts",
+    "site:schemas": "bun scripts/site-schemas.ts && bun scripts/build-load-types.ts",
+    "server:test": "vitest run",
+    "server:typecheck": "wrangler types && tsc --noEmit && tsc -p credits/tsconfig.json && tsc -p src/client/tsconfig.json"
   },
   "dependencies": {
     "@effect/platform-bun": "4.2.1",
@@ -24,10 +33,33 @@
     "yaml": "2.9.0"
   },
   "devDependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.88",
+    "@alchemy.run/domain": "2.0.0-beta.88",
     "@biomejs/biome": "2.6.11",
+    "@cloudflare/vitest-plugin": "1.10.2",
+    "@distilled.cloud/fly-io": "1.0.0-rc.13",
+    "@effect/platform-node": "4.2.1",
     "@effect/tsgo": "0.78.0",
+    "@effect/vitest": "4.2.1",
     "@types/bun": "latest",
     "ajv": "8.20.0",
-    "typescript": "7.0.2"
+    "alchemy": "2.0.0-beta.88",
+    "better-auth": "1.7.31",
+    "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.4",
+    "echarts": "6.1.0",
+    "hono": "5.0.1",
+    "jsonc-parser": "3.3.1",
+    "lucide-static": "^1.94.0",
+    "typescript": "7.0.2",
+    "typescript5": "npm:typescript@5.9.3",
+    "vitest": "5.1.2",
+    "wrangler": "4.170.0"
+  },
+  "overrides": {
+    "ws": "8.23.4",
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.25.12"
+    }
   }
 }

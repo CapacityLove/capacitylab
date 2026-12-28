@@ -1,0 +1,63 @@
+{
+  "compilerOptions": {
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "diagnosticSeverity": {
+          "missingConcurrencyOption": "warning",
+          "effectTryWithoutCatch": "warning",
+          "anyUnknownInErrorContext": "warning",
+          "globalDateInEffect": "warning",
+          "globalJsonInEffect": "warning",
+          "newPromise": "warning",
+          "preferSchemaTaggedError": "warning"
+        },
+        "allowedUnstableApis": [
+          "effect/cli",
+          "effect/http",
+          "effect/http-api",
+          "effect/ErrorReporter",
+          "effect/process",
+          "@effect/platform-bun",
+          "@effect/platform-node",
+          "@effect/vitest",
+          "effect/FileSystem",
+          "effect/encoding/Csv"
+        ],
+        "allowedDuplicatedPackages": [
+          "@distilled.cloud/core"
+        ]
+      }
+    ],
+    "target": "es2024",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": [
+      "es2024"
+    ],
+    "types": [
+      "./worker-configuration.d.ts",
+      "@cloudflare/vitest-plugin/types"
+    ],
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "jsx": "react-jsx",
+    "jsxImportSource": "hono/jsx"
+  },
+  "include": [
+    "src",
+    "shared",
+    "test",
+    "vitest.config.ts",
+    "infra",
+    "landing/worker.ts",
+    "alchemy.run.ts"
+  ],
+  "exclude": [
+    "src/client"
+  ]
+}

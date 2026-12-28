@@ -1,0 +1,45 @@
+{
+  "compilerOptions": {
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "diagnosticSeverity": {
+          "missingConcurrencyOption": "warning",
+          "effectTryWithoutCatch": "warning",
+          "anyUnknownInErrorContext": "warning",
+          "globalDateInEffect": "warning",
+          "globalJsonInEffect": "warning",
+          "newPromise": "warning",
+          "preferSchemaTaggedError": "warning"
+        },
+        "allowedUnstableApis": [
+          "effect/cli",
+          "effect/http",
+          "effect/http-api",
+          "effect/ErrorReporter",
+          "effect/process",
+          "@effect/platform-bun",
+          "@effect/platform-node",
+          "@effect/vitest",
+          "effect/FileSystem",
+          "effect/encoding/Csv"
+        ],
+        "allowedDuplicatedPackages": [
+          "@distilled.cloud/core"
+        ]
+      }
+    ],
+    "target": "es2024",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["es2024"],
+    "types": ["node"],
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUncheckedIndexedAccess": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["src", "test", "prove", "worker", "vitest.prove.config.ts"]
+}

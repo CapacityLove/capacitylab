@@ -4,3 +4,6 @@ dist/
 .env.*
 .client.env
 /stand/ws/ws-stand
+.wrangler/
+.dev.vars
+/worker-configuration.d.ts

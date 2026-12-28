@@ -1,0 +1,1 @@
+ALTER TABLE `runs` ADD `compensated` integer DEFAULT 0 NOT NULL;

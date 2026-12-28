@@ -80,10 +80,12 @@ it: `gh attestation verify capacitylab-linux-x64.tar.gz --repo CapacityLove/capa
 | `sdk/load/` | Scenarios in TypeScript |
 | `stand/` | Targets to load: a demo shop, token streams, WebSocket rooms, a voice agent, LiveKit |
 | `enterprise/` | An image and a Helm chart for closed networks |
+| `src/`, `credits/`, `migrations/`, `agent/`, `public/`, `test/` | The server of the cloud, see [src/README.md](src/README.md) |
 | `landing/site/docs/` | Documentation |
 
 Checks: `bun run test`, `bun run typecheck`, `bun run engine`.
 
 ## License
 
-[Apache 2.0](LICENSE)
+[Apache 2.0](LICENSE), except the server: `src/`, `credits/`, `migrations/`, `agent/` and `test/` (but its `fixtures/` and `plan-fixture.ts`) are under the
+[GNU AGPL 3.0](src/LICENSE)
