@@ -1,5 +1,6 @@
 // Правила, которые нельзя упростить: проверяются на границе HTTP с настоящими D1 и R2.
 import { env } from "cloudflare:workers"
+import { CLI_INSTALL } from "../shared/cli-version"
 import { CreditsUnavailable } from "../shared/credits"
 import { Effect, Fiber, Schema } from "effect"
 import { TestClock } from "effect/testing"
@@ -3192,7 +3193,7 @@ describe("версии CLI", () => {
     expect(cli.status).toBe(200)
     expect(cli.body).toMatchObject({ latest: env.CLI_LATEST_VERSION, minimum: env.CLI_MIN_VERSION })
     // Установка и обновление — одна команда: скрипт сайта ставит архив текущей версии.
-    expect(cli.body.install).toBe("curl -fsSL https://capacitylab.dev/install.sh | sh")
+    expect(cli.body.install).toBe(CLI_INSTALL)
     expect(cli.body.update).toBe(cli.body.install)
     expect(cli.headers.get("x-capacitylab-cli-latest")).toBe(env.CLI_LATEST_VERSION)
     const refused = await call(fake, "GET", "/me")
@@ -3217,7 +3218,7 @@ describe("версии CLI", () => {
     expect((await call(fake, "GET", "/me", { token: key, headers: { "x-capacitylab-cli": "0.38.917" } })).status).toBe(
       426,
     )
-    expect(old.body.error.message).toContain("curl -fsSL https://capacitylab.dev/install.sh | sh")
+    expect(old.body.error.message).toContain(CLI_INSTALL)
     expect(old.body.error.update).toBe(old.body.error.message.split("Update: ")[1])
     expect(
       (await call(fake, "GET", "/me", { token: key, headers: { "x-capacitylab-cli": env.CLI_LATEST_VERSION } })).status,
