@@ -64,7 +64,8 @@ export default defineConfig(async () => ({
             },
           }),
         ],
-        test: { name: "workers", include: workers, setupFiles: ["./test/apply-migrations.ts"] },
+        // A test of several whole runs takes 3 s here and more than the default 5 s on a busy CI machine.
+        test: { name: "workers", include: workers, setupFiles: ["./test/apply-migrations.ts"], testTimeout: 20_000 },
       },
       {
         test: { name: "node", include: node },

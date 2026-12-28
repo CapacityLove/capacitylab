@@ -2,6 +2,7 @@
 name: mac
 on:
   pull_request:
+    paths: [generator/**, install.sh, scripts/release.sh, scripts/build.sh, scripts/first-run.sh, cli/local-engine.ts, .github/workflows/mac.yml]
   workflow_dispatch:
 permissions:
   contents: read
