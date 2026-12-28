@@ -42,7 +42,9 @@ allowed to load.
 - **Import** from k6, JMeter, Artillery, Postman, OpenAPI, curl and HAR, with a report of what did not fit:
   `capacitylab-load import --help`.
 
-A few features of the format need the engine of the cloud: `local run` then stops and names the feature.
+Some features of the format, such as gRPC and Kafka, need the second engine,
+[blood-loadgen](https://github.com/CapacityLove/blood-loadgen): it is open too, but experimental, and you build it
+yourself. Without it `local run` stops before the load and names the feature.
 
 The scenario format is described in [landing/site/docs/load-format.md](landing/site/docs/load-format.md), the results in
 [landing/site/docs/results.md](landing/site/docs/results.md).
