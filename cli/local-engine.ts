@@ -14,8 +14,11 @@ export const localEngine: Effect.Effect<string, LocalRunError> = Effect.gen(func
   const beside = join(dirname(process.execPath), NAME)
   if (existsSync(beside)) return beside
   if (Bun.which(NAME, { PATH: process.env["PATH"] ?? "" }) !== null || process.platform === "linux") return NAME
-  return yield* new LocalRunError({ message: NO_ENGINE })
+  const intelMac = process.platform === "darwin" && process.arch === "x64"
+  return yield* new LocalRunError({ message: intelMac ? NO_BUILD : NO_ENGINE })
 })
 
-export const NO_ENGINE =
-  "Local runs work on Linux only for now: the engine has no build for this system yet. Run the same scenario from the cloud: `capacitylab-load login`, then `capacitylab-load run` with the same arguments. Or run this command on a Linux machine or in a Linux container."
+const CLOUD =
+  "run the same scenario from the cloud: `capacitylab-load login`, then `capacitylab-load run` with the same arguments."
+export const NO_BUILD = `Local runs do not work on an Intel Mac: the engine has no build for it. Instead, ${CLOUD}`
+export const NO_ENGINE = `The engine is neither beside capacitylab-load nor on PATH. Install again: the installer puts both. Or ${CLOUD}`

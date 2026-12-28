@@ -522,7 +522,7 @@ export type WebsocketSummary = typeof WebsocketSummary.Type
 export const MEDIA_FAILURES = ["token", "connect", "ice", "disconnected", "no_media"] as const
 
 /**
- * Медиашаг (livekit-media), как `media` движка (internal/summary/media.go): участники, подключение и первый пакет
+ * Медиашаг (livekit-media), как `media` движка: участники, подключение и первый пакет
  * соседа (мс), доля потерянных входящих пакетов, p95 джиттера и RTT, средний битрейт участника, треки и провалы.
  */
 export const MediaSummary = Schema.Struct({

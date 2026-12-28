@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs or updates CapacityLab: the CLI and, on Linux, the engine beside it, without Bun or sudo.
+# Installs or updates CapacityLab: the CLI and the engine beside it, without Bun or sudo.
 #   curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh
 #   curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh -s -- --version 0.40.0 --dir /opt/bin
 set -eu
@@ -81,7 +81,7 @@ main() {
   if [ -f "$dir/capacitylab-engine" ]; then
     echo "Installed in $dir: capacitylab-load $installed and its engine (sum checked)."
   else
-    echo "Installed in $dir: capacitylab-load $installed (sum checked). Runs go from the cloud: local runs need Linux for now."
+    echo "Installed in $dir: capacitylab-load $installed (sum checked). Runs go from the cloud: local runs work on Linux and on a Mac with Apple silicon."
   fi
   found="$(command -v capacitylab-load 2>/dev/null || true)"
   if [ -z "$found" ]; then

@@ -17,8 +17,8 @@ capacitylab-load echo --port 8099 >/dev/null 2>&1 &
 echo_pid=$!
 for _ in 1 2 3 4 5 6 7 8 9 10; do curl -fs http://127.0.0.1:8099/ >/dev/null && break; sleep 1; done
 capacitylab-load init LOAD >/dev/null
-if [ "$(uname -s)" = Darwin ]; then
-  # No engine for macOS yet: a local run must say so and name the cloud.
+if [ "$(uname -sm)" = "Darwin x86_64" ]; then
+  # No engine for an Intel Mac: a local run must say so and name the cloud.
   if capacitylab-load local run LOAD --target http://127.0.0.1:8099 --rps 20 --duration 10s >out 2>&1; then exit 1; fi
   cat out
   grep -q "capacitylab-load login" out

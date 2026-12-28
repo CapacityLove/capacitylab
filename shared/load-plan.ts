@@ -252,7 +252,7 @@ export const ADAPTIVE_HOLD_SHORTEST_SECONDS = 20
 /** `hold.min` лестницы с `--adaptive-hold`. */
 export const ADAPTIVE_HOLD_MIN_SECONDS = 20
 
-/** Точность поиска ёмкости (доля): та же проверка в движке (`internal/search`). */
+/** Точность поиска ёмкости (доля): та же проверка в движке. */
 export const SEARCH_PRECISION = { min: 0.01, max: 0.5 } as const
 
 /** Пауза без нагрузки перед ступенью поиска комнат после провала (`search.Pause` движка). */
@@ -403,7 +403,7 @@ const PlanTraceLimits = Schema.Struct({ total: slowerMs, ttfb: slowerMs, connect
 )
 
 /**
- * Живой экспорт OTLP/HTTP клиенту из движка (internal/telemetry): базовый адрес приёмника (только https; частные
+ * Живой экспорт OTLP/HTTP клиенту из движка: базовый адрес приёмника (только https; частные
  * адреса движок не соединяет), заголовки — из слотов секретов прогона (`env` — слот `CAPACITYLAB_SECRET_n`, его
  * значение приходит в `secrets` задания); `exportRatio` — доля трасс, чьи клиентские span уходят в OTLP (медленные и
  * ошибки уходят всегда), `propagateSampled` — доля трасс с флагом sampled в traceparent.

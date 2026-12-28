@@ -560,7 +560,7 @@ export function admit(req: RunRequest, key: KeyGrant, hard: Limits): AnalyzedSpe
   const allowed = (plan.allowHosts ?? []).map((host) => `https://${host}`)
   for (const rawUrl of [...targetUrls(plan), ...allowed]) {
     const url = validateOriginUrl(rawUrl)
-    // У любого ключа, и для хоста из его списка: движок не соединяется с частными диапазонами (internal/httpc),
+    // У любого ключа, и для хоста из его списка: движок не соединяется с частными диапазонами,
     // и прогон на внутренний адрес состоял бы из одних отказов.
     if (isPrivateOrLocalHostname(url.hostname.toLowerCase())) {
       throw new HttpError(

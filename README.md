@@ -7,14 +7,14 @@ No account is needed, and a local run sends nothing to CapacityLab.
 
 ## First run
 
-Linux, Intel and ARM:
+Linux, Intel and ARM, or a Mac with Apple silicon:
 
 ```bash
 curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh
 ```
 
 It puts two programs into `~/.local/bin`: the CLI and the engine. The same command updates them. On Windows use WSL.
-On macOS it installs the CLI alone: runs from the cloud work, a local run needs Linux for now.
+On an Intel Mac it installs the CLI alone: runs from the cloud work, local runs do not.
 
 Start a small service to test against, in another terminal:
 

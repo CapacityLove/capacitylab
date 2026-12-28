@@ -42,7 +42,7 @@ function stage(fast: number, slow = 0, extra: Partial<SharedStageSummary> = {}):
   }
 }
 
-test("Wilson gives the minimum samples: 73 for p95, 381 for p99, same as internal/verdict", () => {
+test("Wilson gives the minimum samples: 73 for p95, 381 for p99, same as the engine", () => {
   expect(minSample(0.95)).toBe(73)
   expect(minSample(0.99)).toBe(381)
   expect(wilson(72, 72).lo).toBeLessThan(0.95)

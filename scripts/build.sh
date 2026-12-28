@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the CLI of this computer into dist/ and on Linux puts the released engine a local run starts beside it.
+# Builds the CLI of this computer into dist/ and puts the released engine a local run starts beside it.
 # Needs Bun 1.4.
 set -eu
 cd "$(dirname "$0")/.."
@@ -10,8 +10,7 @@ libc=
 if [ "$os" = linux ] && ls /lib/ld-musl-* >/dev/null 2>&1 &&
   ! ldd --version 2>/dev/null | grep -Eqi 'glibc|gnu'; then libc=-musl; fi
 mkdir -p dist
-if [ "$os" = linux ]; then
-  sh generator/fetch-engine.sh dist/capacitylab-engine "$([ "$arch" = x64 ] && echo amd64 || echo arm64)"
-fi
+[ "$os-$arch" = macos-x64 ] || sh generator/fetch-engine.sh dist/capacitylab-engine "$([ "$arch" = x64 ] && echo amd64 || echo arm64)" \
+  "$([ "$os" = macos ] && echo darwin || echo linux)"
 bun --no-env-file cli/build-cli.mjs --binary "$os-$arch$libc" "$PWD/dist/capacitylab-load"
 ls dist/capacitylab-*
