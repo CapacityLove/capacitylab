@@ -37,16 +37,15 @@ allowed to load.
 
 - **Scenarios** in [Arazzo](https://spec.openapis.org/arazzo/latest.html): steps, extracted values, data from CSV and
   JSON, weights, pauses. Or write them in TypeScript with `sdk/load`.
-- **Protocols:** HTTP, WebSocket, server-sent events, WebRTC voice.
+- **Protocols:** HTTP, WebSocket, server-sent events, gRPC, Kafka, MQTT, PostgreSQL, WebRTC voice.
 - **Load:** a constant rate, stages, a fixed number of users, or `--search` to find the rate at which the service breaks.
 - **Verdicts:** limits on response time and errors, a baseline to compare with, and an exit code for CI.
 - **Import** from k6, JMeter, Artillery, Postman, OpenAPI, curl and HAR, with a report of what did not fit:
   `capacitylab-load import --help`. [`scripts/import-kit`](scripts/import-kit) plays the same samples in the real programs and
   compares the requests.
 
-Some features of the format, such as gRPC and Kafka, need the second engine,
-[blood-loadgen](https://github.com/CapacityLove/blood-loadgen): it is open too, but experimental, and you build it
-yourself. Without it `local run` stops before the load and names the feature.
+The load comes from [blood-loadgen](https://github.com/CapacityLove/blood-loadgen), an engine written in Blood and open too.
+The installer puts it beside the CLI, and the cloud runs the same engine.
 
 The scenario format is described in [landing/site/docs/load-format.md](landing/site/docs/load-format.md), the results in
 [landing/site/docs/results.md](landing/site/docs/results.md).

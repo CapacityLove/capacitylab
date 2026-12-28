@@ -370,7 +370,6 @@ export const REQUIREMENTS: Readonly<Record<string, Requirement>> = {
     plan: ({ workflows }) =>
       workflows.some(({ userSetup, userTeardown }) => userSetup !== undefined || userTeardown !== undefined),
   },
-  // Прыжок умеют оба движка; окно без стартов в конце расписания выдерживает только новый.
   "load-model.rate-in-requests": { plan: ({ requestRateMilli }) => requestRateMilli !== undefined },
   "load-model.target-balancing": { plan: ({ targetPools }) => targetPools !== undefined },
   "load-model.request-rate-cap": { plan: ({ requestCaps }) => requestCaps !== undefined },
