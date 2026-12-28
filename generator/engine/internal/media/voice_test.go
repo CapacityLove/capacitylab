@@ -89,12 +89,13 @@ func TestVoiceNoAudioAndTimeout(t *testing.T) {
 		t.Fatalf("no_audio: %+v", res)
 	}
 
-	speech := clipFrames(PublishSpeech)
+	// Один громкий кадр из середины речи: первый кадр клипа тихий.
+	loud := clipFrames(PublishSpeech)[10]
 	client2 := &fakeVoiceClient{}
 	client2.run = func(ctx context.Context, sink VoiceSink, tr *fakeVoiceTransport) {
 		time.Sleep(20 * time.Millisecond)
 		for i := 0; i < 30; i++ {
-			sink.Audio("agent", speech[0], time.Now())
+			sink.Audio("agent", loud, time.Now())
 			time.Sleep(20 * time.Millisecond)
 		}
 	}

@@ -38,6 +38,8 @@ import (
 //	  -b:v 600k -minrate 500k -maxrate 700k -g 30 -keyint_min 30 -auto-alt-ref 0 -lag-in-frames 0 \
 //	  -pix_fmt yuv420p -fflags +bitexact -flags +bitexact clips/camera.ivf
 //
+// Речь — фраза из записи LibriVox (общественное достояние): М. Твен, «The Adventures of Tom Sawyer», читает John Greenman.
+//
 //go:embed clips/*.ogg clips/*.ivf
 var clips embed.FS
 
