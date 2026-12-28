@@ -59,7 +59,7 @@ runs:
       env:
         CLI_VERSION: ${{ inputs.cli-version }}
       run: |
-        curl -fsSL https://capacitylab.dev/install.sh | sh -s -- --version "$CLI_VERSION" --dir "$RUNNER_TEMP/capacitylab"
+        curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh -s -- --version "$CLI_VERSION" --dir "$RUNNER_TEMP/capacitylab"
         echo "$RUNNER_TEMP/capacitylab" >> "$GITHUB_PATH"
     # exec: отмена задания доходит до CLI, и он останавливает прогон. Итог судит следующий шаг.
     - name: Load test

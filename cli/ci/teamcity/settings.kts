@@ -25,7 +25,7 @@ object LoadTest : BuildType({
             // exec: a stopped build reaches the CLI, and it stops the run.
             scriptContent = """
                 set -eu
-                curl -fsSL https://capacitylab.dev/install.sh | sh -s -- --version {{version}}
+                curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh -s -- --version {{version}}
                 exec "${'$'}HOME/.local/bin/capacitylab-load" run ./{{folder}} --cloud --profile "${'$'}LOAD_PROFILE" \
                   --tag "${'$'}BUILD_VCS_NUMBER" --wait-for-slot 30m \
                   --markdown capacitylab.md --summary capacitylab.json --junit capacitylab.xml

@@ -15,7 +15,7 @@ pipeline {
   stages {
     stage('Load test') {
       steps {
-        sh 'curl -fsSL https://capacitylab.dev/install.sh | sh -s -- --version {{version}} --dir "$WORKSPACE/.capacitylab"'
+        sh 'curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh -s -- --version {{version}} --dir "$WORKSPACE/.capacitylab"'
         // exec: an aborted build reaches the CLI, and it stops the run.
         sh '''
           exec capacitylab-load run ./{{folder}} --cloud --profile "$PROFILE" --tag "$GIT_COMMIT" --wait-for-slot 30m \

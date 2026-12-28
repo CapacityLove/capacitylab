@@ -29,5 +29,7 @@ test("every API call names this CLI's version; a newer latest in the answer asks
 
   await Effect.runPromise(getCloudRun({ ...ref, fetchImpl: reply("99.0.0") }))
   expect(updateNotice()).toContain(`capacitylab-load ${CLI_VERSION} -> 99.0.0`)
-  expect(updateNotice()).toContain("Run: curl -fsSL https://capacitylab.dev/install.sh | sh")
+  expect(updateNotice()).toContain(
+    "Run: curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh",
+  )
 })

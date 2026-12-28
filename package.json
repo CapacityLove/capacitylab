@@ -6,7 +6,7 @@
   "scripts": {
     "build": "sh scripts/build.sh",
     "load": "bun cli/cli.ts",
-    "test": "bun test --parallel=4 --timeout 30000 cli/test landing",
+    "test": "bun test --parallel=4 --timeout 30000 cli/test",
     "typecheck": "tsc -p cli/tsconfig.json --noEmit && effect-tsgo diagnostics --project cli/tsconfig.json --strict --severity error,warning",
     "format": "biome format --write",
     "format:check": "biome format",

@@ -423,7 +423,7 @@ const cases: Record<string, readonly [good: string[], bad: string[]]> = {
   ],
   completion: [["bash"], ["bash"]],
   version: [[], ["--nope"]],
-  update: [[], ["--version", "x"]],
+  update: [[], []],
   help: [["exit-codes"], ["nope"]],
   extract: [[], []],
   correlate: [[], ["./none"]],
@@ -501,7 +501,7 @@ cases["extract"] = [
 ]
 
 for (const [name, [good, bad]] of Object.entries(cases)) {
-  // This CLI runs on Bun itself, so `update` refuses; the good case is in release.test.ts.
+  // `update` only names the installer.
   // `completion` prints a script and refuses --json; `correlate` and `ping` need an engine that plays the scenario;
   // `echo` serves until it is stopped (echo.test.ts); `local run` has local-command.test.ts.
   if (!["update", "completion", "correlate", "echo", "local run", "ping"].includes(name))

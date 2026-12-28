@@ -7,7 +7,7 @@ the complete contract for format `load-folder/1`. Everything here is enforced of
 ([stability.md](/docs/stability.md#schemas-for-an-editor)).
 
 ```bash
-curl -fsSL https://capacitylab.dev/install.sh | sh
+curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh
 capacitylab-load init ./LOAD --app shop.example.com   # starter README.md + scenario.arazzo.yaml; --list names other templates, --template demo needs no stand of yours
 capacitylab-load check ./LOAD                          # validate; no network, no secrets needed
 capacitylab-load check ./LOAD --share --target https://shop.example.com --profile search  # + a preview link

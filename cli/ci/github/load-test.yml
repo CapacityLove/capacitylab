@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install capacitylab-load {{version}}
         run: |
-          curl -fsSL https://capacitylab.dev/install.sh | sh -s -- --version {{version}}
+          curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh -s -- --version {{version}}
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Load test
         id: load

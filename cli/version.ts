@@ -1,14 +1,12 @@
 /**
  * The CLI's own version (package.json) and the update check: every CapacityLab API answer names
  * the latest CLI in `x-capacitylab-cli-latest`, and the CLI asks to update when it is older.
- * Release rule: the deploy of main sets the version (scripts/deploy-release.sh: major.minor from
- * package.json, patch from git history), publishes the archive and raises CLI_LATEST_VERSION.
+ * Release rule: package.json holds the version, and a tag v<version> releases it (.github/workflows/ci.yml).
  */
 // A JSON import, not a file read at run time: the bundler inlines it, so the version also works in the
 // public one-file build and in the `bun build --compile` Enterprise binary, which carry no package.json.
 import pkg from "./package.json" with { type: "json" }
 import { CLI_UPDATE, compareVersions, isVersion } from "../shared/cli-version.js"
-import { isStandalone } from "./release.js"
 
 export {
   CLI_INSTALL,
@@ -20,8 +18,8 @@ export {
 
 export const CLI_VERSION: string = pkg.version
 
-/** How this very CLI is updated: a program replaces itself, the npm archive is installed again. */
-export const UPDATE_COMMAND = isStandalone() ? "capacitylab-load update" : CLI_UPDATE
+/** The installer replaces the CLI and its engine. */
+export const UPDATE_COMMAND = CLI_UPDATE
 
 let latestSeen: string | undefined
 

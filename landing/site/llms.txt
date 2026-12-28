@@ -35,7 +35,7 @@ Ask first: the answer decides where in the program to start.
 |---|---|---|---|
 | 1 | Get a key | an account opens by invitation; with an account, `capacitylab-load login --no-browser` and your user presses Allow | https://capacitylab.dev/docs/access.md |
 | 2 | Agree on the hosts and prove them | ask which hosts your user owns (usually staging); publish the key's line on each | https://capacitylab.dev/docs/access.md#hosts |
-| 3 | Install the CLI | `curl -fsSL https://capacitylab.dev/install.sh | sh` | https://capacitylab.dev/docs/access.md#the-cli |
+| 3 | Install the CLI | `curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh` | https://capacitylab.dev/docs/access.md#the-cli |
 | 4 | Build the load profile | which flows, in what shares, at what rate: from access logs, APM or business data; confirm the table with your user | https://capacitylab.dev/docs/workload-profile.md |
 | 5 | Write `LOAD/` | `capacitylab-load init`, set `region` (where the load comes from: ask your user where their users are, https://capacitylab.dev/docs/access.md#regions), then `capacitylab-load check` after every edit | https://capacitylab.dev/docs/load-format.md |
 | 6 | Run the testing program | smoke → find the limit → confirm → soak → re-test | https://capacitylab.dev/docs/find-capacity.md |

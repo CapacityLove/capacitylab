@@ -151,17 +151,14 @@ When the users are in several places, one run can send its load from several reg
 ## The CLI
 
 ```bash
-curl -fsSL https://capacitylab.dev/install.sh | sh   # one file into ~/.local/bin; no Bun, Node or sudo
+curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh   # the CLI and its engine into ~/.local/bin; no Go, Bun or sudo
 capacitylab-load version                             # this CLI and the latest one
-capacitylab-load update                              # replace it by the latest one, or by --version 1.8.2
 ```
 
-- Another version or folder: `curl -fsSL https://capacitylab.dev/install.sh | sh -s -- --version 1.8.2 --dir /opt/bin`. A published version never changes and is never removed.
-- The programs are for Linux (x64 and arm64, glibc and musl), macOS (x64 and arm64) and Windows (x64): `https://capacitylab.dev/cli/<version>/capacitylab-load-<version>-<system>-<processor>`, listed with their sums in `https://capacitylab.dev/cli/latest.json` and in `SHA256SUMS` beside them. On Alpine: `apk add libstdc++ libgcc` first.
-- Before it writes anything, `install.sh` compares the sum of the file, and its signature too if [minisign](https://jedisct1.github.io/minisign/) is installed; it says which of the two it checked. `update` always checks both. The CLI never downloads or checks for anything by itself.
-- macOS: the program is not signed by an Apple certificate. `install.sh` works; a copy downloaded in a browser is stopped by Gatekeeper.
-- Windows: download the `.exe` in PowerShell (`iwr https://capacitylab.dev/cli/<version>/capacitylab-load-<version>-windows-x64.exe -OutFile capacitylab-load.exe`) and compare `Get-FileHash` with `SHA256SUMS`. It is not signed by a Microsoft certificate either: SmartScreen warns about a copy downloaded in a browser.
-- With a Bun of your own: `bun install -g https://capacitylab.dev/cli/<version>/capacitylab-load-<version>.tgz`, with the version `GET https://api.capacitylab.dev/cli` names as `latest`. That one is updated by the same command, not by `update`.
+- Another version or folder: `curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh -s -- --version 0.40.0 --dir /opt/bin`. The same command updates.
+- The programs are for Linux (x64 and arm64, glibc and musl) and macOS (x64 and arm64): the archives of https://github.com/CapacityLove/capacitylab/releases, with their sums in `SHA256SUMS`. On Alpine: `apk add libstdc++ libgcc` first. On Windows use WSL.
+- `install.sh` compares the sum of the archive before it writes anything. `gh attestation verify <archive> --repo CapacityLove/capacitylab` shows that the workflow of the repository built it. The CLI never downloads or checks for anything by itself.
+- macOS: the programs are not signed by an Apple certificate. `install.sh` works; a copy downloaded in a browser is stopped by Gatekeeper.
 - `capacitylab-load docs` prints these guides as they were for the installed version, without the network: `docs load-format 3.6`, `docs --search redirect`. Every error of `check` names its section.
 - `capacitylab-load completion bash|zsh|fish|powershell` prints a completion script; its first lines say where it goes. In bash, zsh and fish it also completes the profiles and workflows of the folder.
 - `capacitylab-load version --json` names the installed version, its commit and the system in `data`, without the network.

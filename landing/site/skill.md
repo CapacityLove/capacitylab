@@ -11,7 +11,7 @@ This file is the order of work. The format, the flags and the refusals are in th
 not as a summary, and never write the format from memory. Without the `docs` command (an older CLI) or without a
 shell, read https://capacitylab.dev/llms.txt, the map of the same documents under https://capacitylab.dev/docs/.
 
-The CLI: `curl -fsSL https://capacitylab.dev/install.sh | sh`; `capacitylab-load --help` lists the commands.
+The CLI: `curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh`; `capacitylab-load --help` lists the commands.
 
 ## Order of work
 

@@ -14,7 +14,7 @@ jobs:
       - checkout
       - run:
           name: Install capacitylab-load {{version}}
-          command: curl -fsSL https://capacitylab.dev/install.sh | sh -s -- --version {{version}}
+          command: curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh -s -- --version {{version}}
       - run:
           name: Load test
           no_output_timeout: 2h # longer than the run and the wait for its slot

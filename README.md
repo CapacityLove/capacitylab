@@ -7,13 +7,13 @@ No account is needed, and a local run sends nothing to CapacityLab.
 
 ## First run
 
-You need [Go](https://go.dev/dl/) 1.26 or newer and [Bun](https://bun.sh) 1.4. Linux and macOS.
+Linux and macOS, Intel and ARM:
 
 ```bash
-bun install
-bun run build
-export PATH="$PWD/dist:$PATH"
+curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh
 ```
+
+It puts two programs into `~/.local/bin`: the CLI and the engine. The same command updates them. On Windows use WSL.
 
 Start a small service to test against, in another terminal:
 
@@ -52,6 +52,19 @@ The scenario format is described in [landing/site/docs/load-format.md](landing/s
 Everything in this repository is free, including commercial use. [CapacityLab Cloud](https://capacitylab.dev) is the paid
 part: it runs the same scenario from several regions and keeps the history of your runs. The commands `run`, `status`,
 `runs` and the like talk to the cloud and need `capacitylab-load login`. The commands under `local` do not.
+
+## Build it yourself
+
+You need [Go](https://go.dev/dl/) 1.26 or newer and [Bun](https://bun.sh) 1.4.
+
+```bash
+bun install
+bun run build
+export PATH="$PWD/dist:$PATH"
+```
+
+Every release is built by [the workflow of this repository](.github/workflows/ci.yml). To check that an archive came from
+it: `gh attestation verify capacitylab-linux-x64.tar.gz --repo CapacityLove/capacitylab`.
 
 ## Layout
 

@@ -17,7 +17,7 @@ jobs:
         deploy:
           steps:
             - checkout: self
-            - bash: curl -fsSL https://capacitylab.dev/install.sh | sh -s -- --version {{version}}
+            - bash: curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh -s -- --version {{version}}
               displayName: Install capacitylab-load {{version}}
             # exec: a cancelled job reaches the CLI, and it stops the run.
             - bash: |

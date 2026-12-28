@@ -12,7 +12,7 @@ env:
 phases:
   install:
     commands:
-      - curl -fsSL https://capacitylab.dev/install.sh | sh -s -- --version {{version}}
+      - curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh -s -- --version {{version}}
   build:
     commands:
       - >-

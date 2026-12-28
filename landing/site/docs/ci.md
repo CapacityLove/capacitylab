@@ -305,7 +305,7 @@ jobs:
     needs: deploy-staging
     steps:
       - uses: actions/checkout@v4
-      - run: curl -fsSL https://capacitylab.dev/install.sh | sh && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - run: >
           capacitylab-load run ./LOAD --target "${{ vars.STAGING_URL }}" --cloud
           --profile release --tag ${{ github.sha }} --markdown capacitylab.md --wait-for-slot 30m
@@ -333,7 +333,7 @@ load-test:
     STAGING_URL: https://staging.example.com
   before_script:
     - apt-get update -qq && apt-get install -y -qq curl ca-certificates >/dev/null
-    - curl -fsSL https://capacitylab.dev/install.sh | sh
+    - curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh
     - export PATH="$HOME/.local/bin:$PATH"
   script:
     - PIN=""; [ "$CI_COMMIT_BRANCH" = "$CI_DEFAULT_BRANCH" ] && PIN=--pin-baseline

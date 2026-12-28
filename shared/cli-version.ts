@@ -1,11 +1,8 @@
 // Версии CLI capacitylab-load: заголовки и сравнение x.y.z, общие для Worker и CLI.
 
-/**
- * Ставит CLI и обновляет установленный: скрипт на сайте называет текущую версию и ставит её архив
- * (`landing/site/install.sh`, `landing/site/cli/`). У каждой версии свой адрес, так что кэш Bun
- * прежнюю версию не подставит. Выпуск — `scripts/release-cli.sh`.
- */
-export const CLI_INSTALL = "curl -fsSL https://capacitylab.dev/install.sh | sh"
+/** Installs the CLI and its engine, or updates them: install.sh of the latest release. */
+export const CLI_INSTALL =
+  "curl -fsSL https://github.com/CapacityLove/capacitylab/releases/latest/download/install.sh | sh"
 export const CLI_UPDATE = CLI_INSTALL
 /** CLI называет свою версию этим заголовком; curl и прочие клиенты его не шлют. */
 export const CLI_VERSION_HEADER = "x-capacitylab-cli"
