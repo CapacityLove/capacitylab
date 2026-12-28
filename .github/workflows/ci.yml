@@ -98,7 +98,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15-intel]
+        os: [ubuntu-latest, ubuntu-24.04-arm]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -109,11 +109,15 @@ jobs:
         if: runner.os == 'Linux'
         run: docker run --rm -v "$PWD:/src:ro" -w /src alpine:3.22 sh -c 'apk add -q --no-cache curl libstdc++ libgcc && sh scripts/first-run.sh'
 
-  # GitHub may have no Mac with Apple silicon for hours, so the release does not wait for this one.
+  # GitHub may have no Mac for hours, so the release does not wait for these.
   first-run-mac:
     needs: build
     timeout-minutes: 10
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
