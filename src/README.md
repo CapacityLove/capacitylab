@@ -18,6 +18,7 @@ machine you do not need the server: `capacitylab-load local run` does it.
 
 ```bash
 bun install
+# Node.js 26 and Bun 1.4
 bun run server:typecheck
 bun run server:test
 ```
