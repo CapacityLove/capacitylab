@@ -75,7 +75,9 @@ it: `gh attestation verify capacitylab-linux-x64.tar.gz --repo CapacityLove/capa
 | `cli/` | The program: reads scenarios, starts runs, prints and renders results |
 | `shared/` | What the CLI and the cloud share: the plan, limits, analysis |
 | `generator/engine/` | The engine that sends the load, in Go |
+| `generator/Dockerfile` | The image the cloud runs the engine from |
 | `sdk/load/` | Scenarios in TypeScript |
+| `stand/` | Targets to load: a demo shop, token streams, WebSocket rooms, a voice agent, LiveKit |
 | `enterprise/` | An image and a Helm chart for closed networks |
 | `landing/site/docs/` | Documentation |
 

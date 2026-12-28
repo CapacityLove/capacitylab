@@ -3,3 +3,4 @@ dist/
 .env
 .env.*
 .client.env
+/stand/ws/ws-stand
